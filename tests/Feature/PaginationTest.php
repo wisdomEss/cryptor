@@ -42,7 +42,9 @@ class PaginationTest extends TestCase
         Signature::factory()->count(15)->for($user, 'signer')->create();
         Signature::factory()->count(2)->for($user, 'signer')->create(['revoked_at' => now(), 'validation_status' => 'revoked']);
         Signature::factory()->for($user, 'signer')
-            ->for(KeyPair::factory()->for($user)->create(['is_revoked' => true, 'revoked_at' => now()]), 'keyPair')->create();
+            ->for(KeyPair::factory()->for($user)->create(['is_revoked' => true, 'revoked_at' => now()]), 'keyPair')
+            // La plus récente : elle est sur la première page (sinon l'ordre entre dates égales décide).
+            ->create(['signed_at' => now()->addMinute()]);
         Signature::factory()->count(2)->for($user, 'signer')
             ->for(FileSigned::factory()->create(['expires_at' => now()->subDay()]), 'file')->create();
 

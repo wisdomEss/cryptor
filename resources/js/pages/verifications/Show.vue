@@ -1019,9 +1019,7 @@ const safeTimestampAuthority = computed(
                             <div class="relative">
                                 <pre
                                     class="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs"
-                                >
-                                    <code>{{ JSON.stringify(safeVerificationDetails, null, 2) }}</code>
-                                </pre>
+                                ><code>{{ JSON.stringify(safeVerificationDetails, null, 2) }}</code></pre>
                                 <Button
                                     variant="ghost"
                                     size="icon"

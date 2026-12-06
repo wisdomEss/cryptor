@@ -42,6 +42,7 @@ class KeyController extends Controller
             ->select(['id', 'key_name', 'algorithm_used', 'key_size', 'is_default', 'is_active', 'is_revoked', 'valid_from', 'valid_to', 'created_at', 'public_key'])
             ->orderBy('is_default', 'desc')
             ->orderBy('created_at', 'desc')
+            ->orderByDesc('id') // départage les dates égales : pas de ligne répétée ou sautée d'une page à l'autre
             ->paginate(self::PER_PAGE);
 
         $stats = KeyPair::where('user_id', Auth::id())
@@ -91,6 +92,7 @@ class KeyController extends Controller
             ->where('is_revoked', true)
             ->select(['id', 'key_name', 'algorithm_used', 'key_size', 'revoked_at', 'public_key'])
             ->orderBy('revoked_at', 'desc')
+            ->orderByDesc('id') // départage les dates égales : pas de ligne répétée ou sautée d'une page à l'autre
             ->paginate(self::PER_PAGE);
 
         return Inertia::render('keys/Revoke', [

@@ -619,9 +619,7 @@ const canRevoke = computed(() => props.signature.status !== 'revoked');
                             <div class="relative">
                                 <pre
                                     class="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs"
-                                >
-                                    <code>{{ showFullSignature ? signature.signature_value : signature.signature_value.substring(0, 500) + '...' }}</code>
-                                </pre>
+                                ><code>{{ showFullSignature ? signature.signature_value : signature.signature_value.substring(0, 500) + '...' }}</code></pre>
                                 <Button
                                     variant="ghost"
                                     size="icon"
@@ -850,9 +848,7 @@ const canRevoke = computed(() => props.signature.status !== 'revoked');
                                 <div class="relative">
                                     <pre
                                         class="max-h-60 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs"
-                                    >
-                                        <code>{{ signature.key_pair.public_key }}</code>
-                                    </pre>
+                                    ><code>{{ signature.key_pair.public_key }}</code></pre>
                                     <Button
                                         variant="ghost"
                                         size="icon"

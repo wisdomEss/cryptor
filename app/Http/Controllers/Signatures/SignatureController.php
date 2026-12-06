@@ -77,6 +77,7 @@ class SignatureController extends Controller
             // Un seul COUNT groupé au lieu d'une requête par ligne.
             ->withCount('verifications')
             ->latest('signed_at')
+            ->orderByDesc('id') // départage les dates égales : pas de ligne répétée ou sautée d'une page à l'autre
             ->paginate(self::PER_PAGE);
 
         return Inertia::render('signatures/Index', array_filter([

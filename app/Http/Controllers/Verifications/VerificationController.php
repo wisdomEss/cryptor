@@ -92,6 +92,7 @@ class VerificationController extends Controller
         // Pagination (taille bornée : un per_page arbitraire chargerait toute la table)
         $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
         $verifications = $query->latest('verified_at')
+            ->orderByDesc('id') // départage les dates égales : pas de ligne répétée ou sautée d'une page à l'autre
             ->paginate($perPage)
             ->withQueryString();
 
