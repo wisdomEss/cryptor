@@ -141,7 +141,7 @@ vérification. Si l'autorité est injoignable, la signature est quand même cré
 - Une seule autorité, sans renouvellement automatique (valide 10 ans) ; pas de CRL X.509 binaire : la liste
   de révocation est un JSON signé.
 - Le format « PDF » est un CMS détaché du fichier, pas une signature PAdES incorporée au PDF.
-- Sans autorité d'horodatage configurée, l'horodatage est interne (heure du serveur). Voir `CLAUDE.md` pour la feuille de route.
+- Sans autorité d'horodatage configurée, l'horodatage est interne (heure du serveur).
 
 ## Mise en production : checklist
 
