@@ -71,6 +71,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime, t, verificationTypeLabel } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import fileRoutes from '@/routes/files';
 import keyRoutes from '@/routes/keys';
@@ -152,20 +153,20 @@ const validateForm = useForm({
     validation_notes: '',
 });
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Signatures',
+        title: t('Signatures'),
         href: signatureRoutes.index.url(),
     },
     {
         title: `Signature #${props.signature.id}`,
         href: signatureRoutes.show.url(props.signature.id),
     },
-];
+]);
 
 const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -213,16 +214,16 @@ const handleValidate = () => {
 };
 
 const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return '0 ' + t('Bytes');
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [t('Bytes'), t('KB'), t('MB'), t('GB')];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
 const formatDate = (date: string | null) => {
-    if (!date) return 'N/A';
-    return new Date(date).toLocaleString();
+    if (!date) return t('N/A');
+    return formatDateTime(date);
 };
 
 const getStatusConfig = (signature: Signature) => {
@@ -230,7 +231,7 @@ const getStatusConfig = (signature: Signature) => {
         return {
             color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
             icon: Ban,
-            label: 'Revoked',
+            label: t('Revoked'),
         };
     }
     switch (signature.validation_status) {
@@ -238,25 +239,25 @@ const getStatusConfig = (signature: Signature) => {
             return {
                 color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
                 icon: CheckCircle2,
-                label: 'Valid',
+                label: t('Valid'),
             };
         case 'invalid':
             return {
                 color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
                 icon: XCircle,
-                label: 'Invalid',
+                label: t('Invalid'),
             };
         case 'pending':
             return {
                 color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
                 icon: Clock,
-                label: 'Pending Validation',
+                label: t('Pending Validation'),
             };
         default:
             return {
                 color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
                 icon: AlertCircle,
-                label: 'Unknown',
+                label: t('Unknown'),
             };
     }
 };
@@ -354,7 +355,7 @@ const canRevoke = computed(() => {
                 <div class="flex-1">
                     <div class="flex flex-wrap items-center gap-3">
                         <h1 class="text-2xl font-bold tracking-tight">
-                            Signature Details
+                            {{ $t('Signature Details') }}
                         </h1>
                         <Badge :class="statusConfig.color" class="text-sm">
                             <component
@@ -365,7 +366,7 @@ const canRevoke = computed(() => {
                         </Badge>
                     </div>
                     <p class="mt-1 text-sm text-muted-foreground">
-                        View and manage this digital signature
+                        {{ $t('View and manage this digital signature') }}
                     </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -376,7 +377,7 @@ const canRevoke = computed(() => {
                         @click="showValidateDialog = true"
                     >
                         <CheckCircle2 class="mr-2 h-4 w-4" />
-                        Validate
+                        {{ $t('Validate') }}
                     </Button>
 
                     <Button
@@ -385,17 +386,17 @@ const canRevoke = computed(() => {
                         @click="showRevokeDialog = true"
                     >
                         <Ban class="mr-2 h-4 w-4" />
-                        Revoke
+                        {{ $t('Revoke') }}
                     </Button>
 
                     <Button variant="outline" @click="downloadDocument">
                         <Download class="mr-2 h-4 w-4" />
-                        Document
+                        {{ $t('Document') }}
                     </Button>
 
                     <Button variant="outline" @click="downloadSignature">
                         <Download class="mr-2 h-4 w-4" />
-                        Signature
+                        {{ $t('Signature') }}
                     </Button>
 
                     <Button variant="outline" as-child>
@@ -409,7 +410,7 @@ const canRevoke = computed(() => {
                             "
                         >
                             <Shield class="mr-2 h-4 w-4" />
-                            Verify
+                            {{ $t('Verify') }}
                         </Link>
                     </Button>
                 </div>
@@ -420,9 +421,9 @@ const canRevoke = computed(() => {
                 <CardContent class="pt-6">
                     <div class="space-y-2">
                         <div class="flex justify-between text-sm">
-                            <span class="text-muted-foreground"
-                                >Trust Level</span
-                            >
+                            <span class="text-muted-foreground">{{
+                                $t('Trust Level')
+                            }}</span>
                             <span class="font-medium">{{ trustLevel }}%</span>
                         </div>
                         <Progress :model-value="trustLevel" class="h-2" />
@@ -433,11 +434,17 @@ const canRevoke = computed(() => {
             <!-- Alert pour signature révoquée -->
             <Alert v-if="signature.revoked_at" variant="destructive">
                 <Ban class="h-4 w-4" />
-                <AlertTitle>Signature Revoked</AlertTitle>
+                <AlertTitle>{{ $t('Signature Revoked') }}</AlertTitle>
                 <AlertDescription>
-                    This signature was revoked on
-                    {{ formatDate(signature.revoked_at) }}.
-                    {{ signature.validation_message || 'No reason provided.' }}
+                    {{
+                        $t('This signature was revoked on :date.', {
+                            date: formatDate(signature.revoked_at),
+                        })
+                    }}
+                    {{
+                        signature.validation_message ||
+                        $t('No reason provided.')
+                    }}
                 </AlertDescription>
             </Alert>
 
@@ -446,19 +453,19 @@ const canRevoke = computed(() => {
                 <TabsList class="grid w-full grid-cols-4 lg:w-[600px]">
                     <TabsTrigger value="details">
                         <Info class="mr-2 h-4 w-4" />
-                        Details
+                        {{ $t('Details') }}
                     </TabsTrigger>
                     <TabsTrigger value="document">
                         <FileText class="mr-2 h-4 w-4" />
-                        Document
+                        {{ $t('Document') }}
                     </TabsTrigger>
                     <TabsTrigger value="key">
                         <KeyRound class="mr-2 h-4 w-4" />
-                        Key
+                        {{ $t('Key') }}
                     </TabsTrigger>
                     <TabsTrigger value="verifications">
                         <Shield class="mr-2 h-4 w-4" />
-                        Verifications
+                        {{ $t('Verifications') }}
                     </TabsTrigger>
                 </TabsList>
 
@@ -473,11 +480,11 @@ const canRevoke = computed(() => {
                         variant="destructive"
                     >
                         <AlertCircle class="h-4 w-4" />
-                        <AlertTitle>Invalid Signature</AlertTitle>
+                        <AlertTitle>{{ $t('Invalid Signature') }}</AlertTitle>
                         <AlertDescription>
                             {{
                                 signature.validation_message ||
-                                'This signature is invalid.'
+                                $t('This signature is invalid.')
                             }}
                         </AlertDescription>
                     </Alert>
@@ -490,7 +497,7 @@ const canRevoke = computed(() => {
                                     class="flex items-center gap-2 text-lg"
                                 >
                                     <FileSignature class="h-5 w-5" />
-                                    Signature Information
+                                    {{ $t('Signature Information') }}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent class="space-y-4">
@@ -499,7 +506,7 @@ const canRevoke = computed(() => {
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Format
+                                            {{ $t('Format') }}
                                         </div>
                                         <div
                                             class="mt-1 flex items-center gap-2"
@@ -517,7 +524,7 @@ const canRevoke = computed(() => {
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Algorithm
+                                            {{ $t('Algorithm') }}
                                         </div>
                                         <Badge
                                             :class="
@@ -534,7 +541,7 @@ const canRevoke = computed(() => {
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Signed At
+                                            {{ $t('Signed At') }}
                                         </div>
                                         <div
                                             class="mt-1 flex items-center gap-1"
@@ -551,7 +558,7 @@ const canRevoke = computed(() => {
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Validated At
+                                            {{ $t('Validated At') }}
                                         </div>
                                         <div
                                             class="mt-1 flex items-center gap-1"
@@ -562,7 +569,7 @@ const canRevoke = computed(() => {
                                             <span>{{
                                                 formatDate(
                                                     signature.validated_at,
-                                                ) || 'Pending'
+                                                ) || $t('Pending')
                                             }}</span>
                                         </div>
                                     </div>
@@ -575,7 +582,7 @@ const canRevoke = computed(() => {
                                     class="space-y-1"
                                 >
                                     <div class="text-sm text-muted-foreground">
-                                        Reason
+                                        {{ $t('Reason') }}
                                     </div>
                                     <p class="rounded bg-muted p-3 text-sm">
                                         {{ signature.signing_reason }}
@@ -587,7 +594,7 @@ const canRevoke = computed(() => {
                                     class="space-y-1"
                                 >
                                     <div class="text-sm text-muted-foreground">
-                                        Location
+                                        {{ $t('Location') }}
                                     </div>
                                     <div class="flex items-center gap-1">
                                         <MapPin
@@ -604,7 +611,7 @@ const canRevoke = computed(() => {
                                     class="space-y-1"
                                 >
                                     <div class="text-sm text-muted-foreground">
-                                        Contact
+                                        {{ $t('Contact') }}
                                     </div>
                                     <div class="flex items-center gap-1">
                                         <Mail
@@ -625,7 +632,7 @@ const canRevoke = computed(() => {
                                     class="flex items-center gap-2 text-lg"
                                 >
                                     <User class="h-5 w-5" />
-                                    Signer Information
+                                    {{ $t('Signer Information') }}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent class="space-y-4">
@@ -652,7 +659,7 @@ const canRevoke = computed(() => {
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Signing IP
+                                            {{ $t('Signing IP') }}
                                         </div>
                                         <div
                                             class="mt-1 flex items-center gap-1"
@@ -669,7 +676,7 @@ const canRevoke = computed(() => {
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Device Info
+                                            {{ $t('Device Info') }}
                                         </div>
                                         <div
                                             class="mt-1 flex items-center gap-1"
@@ -692,7 +699,7 @@ const canRevoke = computed(() => {
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2 text-lg">
                                 <FileCode class="h-5 w-5" />
-                                Signature Data
+                                {{ $t('Signature Data') }}
                                 <Button
                                     variant="ghost"
                                     size="sm"
@@ -702,8 +709,8 @@ const canRevoke = computed(() => {
                                 >
                                     {{
                                         showFullSignature
-                                            ? 'Show less'
-                                            : 'Show full'
+                                            ? $t('Show less')
+                                            : $t('Show full')
                                     }}
                                 </Button>
                             </CardTitle>
@@ -738,7 +745,7 @@ const canRevoke = computed(() => {
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2">
                                 <component :is="fileIcon" class="h-5 w-5" />
-                                Signed Document
+                                {{ $t('Signed Document') }}
                             </CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-4">
@@ -781,7 +788,7 @@ const canRevoke = computed(() => {
                                     @click="downloadDocument"
                                 >
                                     <Download class="mr-2 h-4 w-4" />
-                                    Download
+                                    {{ $t('Download') }}
                                 </Button>
                             </div>
 
@@ -790,7 +797,7 @@ const canRevoke = computed(() => {
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
                                     <div class="text-sm text-muted-foreground">
-                                        File Hash (SHA-256)
+                                        {{ $t('File Hash (SHA-256)') }}
                                     </div>
                                     <div class="mt-1 flex items-center gap-2">
                                         <code
@@ -821,7 +828,7 @@ const canRevoke = computed(() => {
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                    Copy full hash
+                                                    {{ $t('Copy full hash') }}
                                                 </TooltipContent>
                                             </Tooltip>
                                         </TooltipProvider>
@@ -829,7 +836,7 @@ const canRevoke = computed(() => {
                                 </div>
                                 <div>
                                     <div class="text-sm text-muted-foreground">
-                                        Expires
+                                        {{ $t('Expires') }}
                                     </div>
                                     <div class="mt-1 flex items-center gap-1">
                                         <Calendar
@@ -838,7 +845,7 @@ const canRevoke = computed(() => {
                                         <span>{{
                                             formatDate(
                                                 signature.file.expires_at,
-                                            ) || 'Never'
+                                            ) || $t('Never')
                                         }}</span>
                                     </div>
                                 </div>
@@ -851,7 +858,7 @@ const canRevoke = computed(() => {
                                 @click="downloadDocument"
                             >
                                 <Download class="mr-2 h-4 w-4" />
-                                Download Original Document
+                                {{ $t('Download Original Document') }}
                             </Button>
                         </CardFooter>
                     </Card>
@@ -863,10 +870,14 @@ const canRevoke = computed(() => {
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2">
                                 <KeyRound class="h-5 w-5" />
-                                Signing Key Details
+                                {{ $t('Signing Key Details') }}
                             </CardTitle>
                             <CardDescription>
-                                The key pair used to create this signature
+                                {{
+                                    $t(
+                                        'The key pair used to create this signature',
+                                    )
+                                }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4">
@@ -925,7 +936,7 @@ const canRevoke = computed(() => {
                                         "
                                     >
                                         <Eye class="mr-2 h-4 w-4" />
-                                        View Key
+                                        {{ $t('View Key') }}
                                     </Link>
                                 </Button>
                             </div>
@@ -934,7 +945,7 @@ const canRevoke = computed(() => {
 
                             <div>
                                 <div class="mb-2 text-sm text-muted-foreground">
-                                    Public Key
+                                    {{ $t('Public Key') }}
                                 </div>
                                 <div class="relative">
                                     <pre
@@ -967,10 +978,14 @@ const canRevoke = computed(() => {
                             <div class="flex items-center justify-between">
                                 <CardTitle class="flex items-center gap-2">
                                     <Shield class="h-5 w-5" />
-                                    Verification History
+                                    {{ $t('Verification History') }}
                                 </CardTitle>
                                 <Badge variant="outline">
-                                    {{ signature.verification_count }} total
+                                    {{
+                                        $t(':count total', {
+                                            count: signature.verification_count,
+                                        })
+                                    }}
                                 </Badge>
                             </div>
                         </CardHeader>
@@ -978,10 +993,14 @@ const canRevoke = computed(() => {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Verifier</TableHead>
-                                        <TableHead>Type</TableHead>
-                                        <TableHead>Result</TableHead>
+                                        <TableHead>{{ $t('Date') }}</TableHead>
+                                        <TableHead>{{
+                                            $t('Verifier')
+                                        }}</TableHead>
+                                        <TableHead>{{ $t('Type') }}</TableHead>
+                                        <TableHead>{{
+                                            $t('Result')
+                                        }}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1000,7 +1019,13 @@ const canRevoke = computed(() => {
                                                 <Shield
                                                     class="mb-2 h-8 w-8 opacity-50"
                                                 />
-                                                <p>No verifications yet</p>
+                                                <p>
+                                                    {{
+                                                        $t(
+                                                            'No verifications yet',
+                                                        )
+                                                    }}
+                                                </p>
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -1014,11 +1039,13 @@ const canRevoke = computed(() => {
                                         <TableCell>
                                             {{
                                                 verif.verifier?.name ||
-                                                'Public Verification'
+                                                $t('Public Verification')
                                             }}
                                         </TableCell>
                                         <TableCell>{{
-                                            verif.verification_type
+                                            verificationTypeLabel(
+                                                verif.verification_type,
+                                            )
                                         }}</TableCell>
                                         <TableCell>
                                             <Badge
@@ -1030,8 +1057,8 @@ const canRevoke = computed(() => {
                                             >
                                                 {{
                                                     verif.result
-                                                        ? 'Valid'
-                                                        : 'Invalid'
+                                                        ? $t('Valid')
+                                                        : $t('Invalid')
                                                 }}
                                             </Badge>
                                         </TableCell>
@@ -1051,7 +1078,7 @@ const canRevoke = computed(() => {
                                     "
                                 >
                                     <Shield class="mr-2 h-4 w-4" />
-                                    Verify This Signature
+                                    {{ $t('Verify This Signature') }}
                                 </Link>
                             </Button>
                         </CardFooter>
@@ -1068,35 +1095,46 @@ const canRevoke = computed(() => {
                     <DialogHeader>
                         <DialogTitle class="flex items-center gap-2">
                             <CheckCircle2 class="h-5 w-5 text-green-600" />
-                            Validate Signature
+                            {{ $t('Validate Signature') }}
                         </DialogTitle>
                         <DialogDescription>
-                            Mark this signature as valid. This action confirms
-                            the authenticity of the signature.
+                            {{
+                                $t(
+                                    'Mark this signature as valid. This action confirms the authenticity of the signature.',
+                                )
+                            }}
                         </DialogDescription>
                     </DialogHeader>
 
                     <form @submit.prevent="handleValidate">
                         <div class="space-y-4 py-4">
                             <div class="space-y-2">
-                                <Label for="validation_notes"
-                                    >Validation Notes (optional)</Label
-                                >
+                                <Label for="validation_notes">{{
+                                    $t('Validation Notes (optional)')
+                                }}</Label>
                                 <Textarea
                                     id="validation_notes"
                                     v-model="validateForm.validation_notes"
-                                    placeholder="Add any notes about this validation..."
+                                    :placeholder="
+                                        $t(
+                                            'Add any notes about this validation...',
+                                        )
+                                    "
                                     rows="3"
                                 />
                             </div>
 
                             <Alert>
                                 <Info class="h-4 w-4" />
-                                <AlertTitle>Confirmation</AlertTitle>
+                                <AlertTitle>{{
+                                    $t('Confirmation')
+                                }}</AlertTitle>
                                 <AlertDescription>
-                                    Are you sure you want to mark this signature
-                                    as valid? This action can be reversed later
-                                    if needed.
+                                    {{
+                                        $t(
+                                            'Are you sure you want to mark this signature as valid? This action can be reversed later if needed.',
+                                        )
+                                    }}
                                 </AlertDescription>
                             </Alert>
                         </div>
@@ -1107,7 +1145,7 @@ const canRevoke = computed(() => {
                                 variant="outline"
                                 @click="showValidateDialog = false"
                             >
-                                Cancel
+                                {{ $t('Cancel') }}
                             </Button>
                             <Button type="submit" :disabled="isValidating">
                                 <Loader2
@@ -1117,8 +1155,8 @@ const canRevoke = computed(() => {
                                 <CheckCircle2 v-else class="mr-2 h-4 w-4" />
                                 {{
                                     isValidating
-                                        ? 'Validating...'
-                                        : 'Confirm Validation'
+                                        ? $t('Validating...')
+                                        : $t('Confirm Validation')
                                 }}
                             </Button>
                         </DialogFooter>
@@ -1135,24 +1173,31 @@ const canRevoke = computed(() => {
                     <DialogHeader>
                         <DialogTitle class="flex items-center gap-2">
                             <Ban class="h-5 w-5 text-red-600" />
-                            Revoke Signature
+                            {{ $t('Revoke Signature') }}
                         </DialogTitle>
                         <DialogDescription>
-                            Revoking a signature makes it invalid. This action
-                            is usually permanent.
+                            {{
+                                $t(
+                                    'Revoking a signature makes it invalid. This action is usually permanent.',
+                                )
+                            }}
                         </DialogDescription>
                     </DialogHeader>
 
                     <form @submit.prevent="handleRevoke">
                         <div class="space-y-4 py-4">
                             <div class="space-y-2">
-                                <Label for="revocation_reason"
-                                    >Reason for Revocation</Label
-                                >
+                                <Label for="revocation_reason">{{
+                                    $t('Reason for Revocation')
+                                }}</Label>
                                 <Textarea
                                     id="revocation_reason"
                                     v-model="revokeForm.revocation_reason"
-                                    placeholder="Explain why this signature needs to be revoked..."
+                                    :placeholder="
+                                        $t(
+                                            'Explain why this signature needs to be revoked...',
+                                        )
+                                    "
                                     rows="3"
                                     required
                                 />
@@ -1160,11 +1205,13 @@ const canRevoke = computed(() => {
 
                             <Alert variant="destructive">
                                 <AlertCircle class="h-4 w-4" />
-                                <AlertTitle>Warning</AlertTitle>
+                                <AlertTitle>{{ $t('Warning') }}</AlertTitle>
                                 <AlertDescription>
-                                    Revoking a signature is usually
-                                    irreversible. Make sure you have a valid
-                                    reason.
+                                    {{
+                                        $t(
+                                            'Revoking a signature is usually irreversible. Make sure you have a valid reason.',
+                                        )
+                                    }}
                                 </AlertDescription>
                             </Alert>
                         </div>
@@ -1175,7 +1222,7 @@ const canRevoke = computed(() => {
                                 variant="outline"
                                 @click="showRevokeDialog = false"
                             >
-                                Cancel
+                                {{ $t('Cancel') }}
                             </Button>
                             <Button
                                 type="submit"
@@ -1189,8 +1236,8 @@ const canRevoke = computed(() => {
                                 <Ban v-else class="mr-2 h-4 w-4" />
                                 {{
                                     isRevoking
-                                        ? 'Revoking...'
-                                        : 'Revoke Signature'
+                                        ? $t('Revoking...')
+                                        : $t('Revoke Signature')
                                 }}
                             </Button>
                         </DialogFooter>

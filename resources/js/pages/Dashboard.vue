@@ -32,6 +32,8 @@ import {
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
+import { formatDateTime, locale } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import signatureRoutes from '@/routes/signatures';
@@ -94,15 +96,15 @@ const props = defineProps<{
     recentFiles: RecentFile[];
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
-];
+]);
 
 const formatNumber = (num: number) => {
-    return new Intl.NumberFormat().format(num);
+    return new Intl.NumberFormat(locale.value || undefined).format(num);
 };
 
 const getStatusBadge = (status: string) => {
@@ -111,31 +113,31 @@ const getStatusBadge = (status: string) => {
             return {
                 color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
                 icon: CheckCircle2,
-                label: 'Valid',
+                label: t('Valid'),
             };
         case 'pending':
             return {
                 color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
                 icon: Clock,
-                label: 'Pending',
+                label: t('Pending'),
             };
         case 'invalid':
             return {
                 color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
                 icon: XCircle,
-                label: 'Invalid',
+                label: t('Invalid'),
             };
         case 'revoked':
             return {
                 color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
                 icon: Archive,
-                label: 'Revoked',
+                label: t('Revoked'),
             };
         default:
             return {
                 color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
                 icon: AlertCircle,
-                label: 'Unknown',
+                label: t('Unknown'),
             };
     }
 };
@@ -180,7 +182,7 @@ const chartColors = [
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head :title="$t('Dashboard')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
@@ -188,23 +190,27 @@ const chartColors = [
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight">
-                        Welcome back!
+                        {{ $t('Welcome back!') }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        Here's an overview of your digital signature activity
+                        {{
+                            $t(
+                                "Here's an overview of your digital signature activity",
+                            )
+                        }}
                     </p>
                 </div>
                 <div class="flex gap-2">
                     <Button variant="outline" as-child>
                         <Link :href="keyRoutes.create.url()">
                             <KeyRound class="mr-2 h-4 w-4" />
-                            New Key
+                            {{ $t('New Key') }}
                         </Link>
                     </Button>
                     <Button as-child>
                         <Link :href="signatureRoutes.create.url()">
                             <FileSignature class="mr-2 h-4 w-4" />
-                            Sign Document
+                            {{ $t('Sign Document') }}
                         </Link>
                     </Button>
                 </div>
@@ -217,9 +223,9 @@ const chartColors = [
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Total Signatures</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Total Signatures')
+                        }}</CardTitle>
                         <FileSignature class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -228,17 +234,27 @@ const chartColors = [
                         </div>
                         <div class="mt-1 flex items-center gap-2">
                             <Badge class="bg-green-100 text-green-800"
-                                >+{{ stats.validSignatures }} valid</Badge
+                                >+{{
+                                    $t(':count valid', {
+                                        count: stats.validSignatures,
+                                    })
+                                }}</Badge
                             >
-                            <Badge class="bg-yellow-100 text-yellow-800"
-                                >{{ stats.pendingSignatures }} pending</Badge
-                            >
+                            <Badge class="bg-yellow-100 text-yellow-800">{{
+                                $t(':count pending', {
+                                    count: stats.pendingSignatures,
+                                })
+                            }}</Badge>
                         </div>
                         <div
                             class="mt-2 flex items-center gap-1 text-xs text-muted-foreground"
                         >
                             <Activity class="h-3 w-3" />
-                            <span>{{ stats.revokedSignatures }} revoked</span>
+                            <span>{{
+                                $t(':count revoked', {
+                                    count: stats.revokedSignatures,
+                                })
+                            }}</span>
                         </div>
                     </CardContent>
                 </Card>
@@ -248,9 +264,9 @@ const chartColors = [
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Active Keys</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Active Keys')
+                        }}</CardTitle>
                         <KeyRound class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -270,7 +286,11 @@ const chartColors = [
                                 v-if="stats.expiringKeys > 0"
                                 class="bg-yellow-100 text-yellow-800"
                             >
-                                {{ stats.expiringKeys }} expiring
+                                {{
+                                    $t(':count expiring', {
+                                        count: stats.expiringKeys,
+                                    })
+                                }}
                             </Badge>
                         </div>
                         <Progress
@@ -287,9 +307,9 @@ const chartColors = [
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Verifications</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Verifications')
+                        }}</CardTitle>
                         <Shield class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -297,16 +317,21 @@ const chartColors = [
                             {{ formatNumber(stats.totalVerifications) }}
                         </div>
                         <div class="mt-1 flex items-center gap-2">
-                            <Badge class="bg-green-100 text-green-800"
-                                >{{ stats.verificationSuccessRate }}%
-                                success</Badge
-                            >
+                            <Badge class="bg-green-100 text-green-800">{{
+                                $t(':rate% success', {
+                                    rate: stats.verificationSuccessRate,
+                                })
+                            }}</Badge>
                             <Badge
                                 v-if="stats.publicVerifications > 0"
                                 variant="outline"
                             >
                                 <Globe class="mr-1 h-3 w-3" />
-                                {{ stats.publicVerifications }} public
+                                {{
+                                    $t(':count public', {
+                                        count: stats.publicVerifications,
+                                    })
+                                }}
                             </Badge>
                         </div>
                         <Progress
@@ -321,9 +346,9 @@ const chartColors = [
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Documents</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Documents')
+                        }}</CardTitle>
                         <FileText class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -331,7 +356,7 @@ const chartColors = [
                             {{ formatNumber(stats.totalFiles) }}
                         </div>
                         <p class="mt-1 text-xs text-muted-foreground">
-                            Files uploaded for signing
+                            {{ $t('Files uploaded for signing') }}
                         </p>
                     </CardContent>
                 </Card>
@@ -343,9 +368,9 @@ const chartColors = [
                 <Card>
                     <CardHeader>
                         <div class="flex items-center justify-between">
-                            <CardTitle class="text-sm font-medium"
-                                >Signature Activity</CardTitle
-                            >
+                            <CardTitle class="text-sm font-medium">{{
+                                $t('Signature Activity')
+                            }}</CardTitle>
                             <Badge
                                 :class="
                                     signatureTrend >= 0
@@ -364,7 +389,9 @@ const chartColors = [
                                 {{ Math.abs(signatureTrend) }}%
                             </Badge>
                         </div>
-                        <CardDescription>Last 6 months</CardDescription>
+                        <CardDescription>{{
+                            $t('Last 6 months')
+                        }}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div class="flex h-[200px] items-end gap-2">
@@ -389,7 +416,10 @@ const chartColors = [
                                     ></div>
                                 </div>
                                 <span class="text-xs text-muted-foreground">{{
-                                    item.month.split('-')[1]
+                                    formatDateTime(
+                                        `${item.month}-01T00:00:00`,
+                                        { month: 'short' },
+                                    )
                                 }}</span>
                             </div>
                         </div>
@@ -400,9 +430,9 @@ const chartColors = [
                 <Card>
                     <CardHeader>
                         <div class="flex items-center justify-between">
-                            <CardTitle class="text-sm font-medium"
-                                >Verification Activity</CardTitle
-                            >
+                            <CardTitle class="text-sm font-medium">{{
+                                $t('Verification Activity')
+                            }}</CardTitle>
                             <Badge
                                 :class="
                                     verificationTrend >= 0
@@ -421,7 +451,9 @@ const chartColors = [
                                 {{ Math.abs(verificationTrend) }}%
                             </Badge>
                         </div>
-                        <CardDescription>Last 6 months</CardDescription>
+                        <CardDescription>{{
+                            $t('Last 6 months')
+                        }}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div class="flex h-[200px] items-end gap-2">
@@ -446,7 +478,10 @@ const chartColors = [
                                     ></div>
                                 </div>
                                 <span class="text-xs text-muted-foreground">{{
-                                    item.month.split('-')[1]
+                                    formatDateTime(
+                                        `${item.month}-01T00:00:00`,
+                                        { month: 'short' },
+                                    )
                                 }}</span>
                             </div>
                         </div>
@@ -459,13 +494,12 @@ const chartColors = [
                 <!-- Activité récente -->
                 <Card class="md:col-span-2">
                     <CardHeader>
-                        <CardTitle class="text-sm font-medium"
-                            >Recent Activity</CardTitle
-                        >
-                        <CardDescription
-                            >Your latest signatures and
-                            verifications</CardDescription
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Recent Activity')
+                        }}</CardTitle>
+                        <CardDescription>{{
+                            $t('Your latest signatures and verifications')
+                        }}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div class="space-y-4">
@@ -540,10 +574,13 @@ const chartColors = [
                                 <FileSignature
                                     class="mx-auto mb-2 h-8 w-8 opacity-50"
                                 />
-                                <p>No recent activity</p>
+                                <p>{{ $t('No recent activity') }}</p>
                                 <Button variant="link" as-child class="mt-2">
-                                    <Link :href="signatureRoutes.create.url()"
-                                        >Sign your first document</Link
+                                    <Link
+                                        :href="signatureRoutes.create.url()"
+                                        >{{
+                                            $t('Sign your first document')
+                                        }}</Link
                                     >
                                 </Button>
                             </div>
@@ -553,7 +590,7 @@ const chartColors = [
                         <Button variant="outline" class="w-full" as-child>
                             <Link :href="signatureRoutes.index.url()">
                                 <History class="mr-2 h-4 w-4" />
-                                View All Signatures
+                                {{ $t('View All Signatures') }}
                             </Link>
                         </Button>
                     </CardFooter>
@@ -564,12 +601,12 @@ const chartColors = [
                     <!-- Répartition des algorithmes -->
                     <Card>
                         <CardHeader>
-                            <CardTitle class="text-sm font-medium"
-                                >Key Algorithms</CardTitle
-                            >
-                            <CardDescription
-                                >Distribution by algorithm type</CardDescription
-                            >
+                            <CardTitle class="text-sm font-medium">{{
+                                $t('Key Algorithms')
+                            }}</CardTitle>
+                            <CardDescription>{{
+                                $t('Distribution by algorithm type')
+                            }}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div class="space-y-3">
@@ -618,12 +655,12 @@ const chartColors = [
                     <!-- Fichiers récents -->
                     <Card>
                         <CardHeader>
-                            <CardTitle class="text-sm font-medium"
-                                >Recent Files</CardTitle
-                            >
-                            <CardDescription
-                                >Latest uploaded documents</CardDescription
-                            >
+                            <CardTitle class="text-sm font-medium">{{
+                                $t('Recent Files')
+                            }}</CardTitle>
+                            <CardDescription>{{
+                                $t('Latest uploaded documents')
+                            }}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div class="space-y-2">
@@ -671,20 +708,22 @@ const chartColors = [
                     class="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20"
                 >
                     <AlertCircle class="h-4 w-4 text-yellow-600" />
-                    <AlertTitle>Keys Expiring Soon</AlertTitle>
+                    <AlertTitle>{{ $t('Keys Expiring Soon') }}</AlertTitle>
                     <AlertDescription>
-                        You have {{ stats.expiringKeys }} key{{
-                            stats.expiringKeys > 1 ? 's' : ''
+                        {{
+                            $tc(
+                                'You have :count key expiring within 30 days.|You have :count keys expiring within 30 days.',
+                                stats.expiringKeys,
+                            )
                         }}
-                        expiring within 30 days.
                         <Button
                             variant="link"
                             class="h-auto p-0 font-normal"
                             as-child
                         >
-                            <Link :href="keyRoutes.index.url()"
-                                >Review now →</Link
-                            >
+                            <Link :href="keyRoutes.index.url()">{{
+                                $t('Review now →')
+                            }}</Link>
                         </Button>
                     </AlertDescription>
                 </Alert>
@@ -695,20 +734,22 @@ const chartColors = [
                     class="border-blue-500/50 bg-blue-50 dark:bg-blue-950/20"
                 >
                     <Clock class="h-4 w-4 text-blue-600" />
-                    <AlertTitle>Pending Signatures</AlertTitle>
+                    <AlertTitle>{{ $t('Pending Signatures') }}</AlertTitle>
                     <AlertDescription>
-                        You have {{ stats.pendingSignatures }} signature{{
-                            stats.pendingSignatures > 1 ? 's' : ''
+                        {{
+                            $tc(
+                                'You have :count signature waiting for validation.|You have :count signatures waiting for validation.',
+                                stats.pendingSignatures,
+                            )
                         }}
-                        waiting for validation.
                         <Button
                             variant="link"
                             class="h-auto p-0 font-normal"
                             as-child
                         >
-                            <Link :href="signatureRoutes.pending.url()"
-                                >View pending →</Link
-                            >
+                            <Link :href="signatureRoutes.pending.url()">{{
+                                $t('View pending →')
+                            }}</Link>
                         </Button>
                     </AlertDescription>
                 </Alert>

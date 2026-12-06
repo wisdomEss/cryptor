@@ -15,6 +15,7 @@ import {
     KeyRound,
     Archive,
 } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 import Pagination, { type PaginationMeta } from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +39,7 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import signatureRoutes from '@/routes/signatures';
@@ -79,16 +81,16 @@ const props = defineProps<{
     stats: { total: number; valid: number; pending: number };
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: dashboard.url() },
-    { title: 'Signatures', href: signatureRoutes.index.url() },
-];
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { title: t('Dashboard'), href: dashboard.url() },
+    { title: t('Signatures'), href: signatureRoutes.index.url() },
+]);
 
 const getStatusBadge = (signature: Signature) => {
     if (signature.revoked_at) {
         return {
             color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-            label: 'Revoked',
+            label: t('Revoked'),
             icon: Archive,
         };
     }
@@ -96,25 +98,25 @@ const getStatusBadge = (signature: Signature) => {
         case 'invalid':
             return {
                 color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-                label: 'Invalid',
+                label: t('Invalid'),
                 icon: XCircle,
             };
         case 'pending':
             return {
                 color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
-                label: 'Pending',
+                label: t('Pending'),
                 icon: Clock,
             };
         case 'valid':
             return {
                 color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
-                label: 'Valid',
+                label: t('Valid'),
                 icon: CheckCircle2,
             };
         default:
             return {
                 color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-                label: 'Unknown',
+                label: t('Unknown'),
                 icon: AlertCircle,
             };
     }
@@ -148,13 +150,13 @@ const getFormatBadge = (format: string) => {
 const getTypeLabel = () => {
     switch (props.type) {
         case 'pending':
-            return 'Pending Signatures';
+            return t('Pending Signatures');
         case 'revoked':
-            return 'Revoked Signatures';
+            return t('Revoked Signatures');
         case 'expired':
-            return 'Expired Signatures';
+            return t('Expired Signatures');
         default:
-            return 'All Signatures';
+            return t('All Signatures');
     }
 };
 </script>
@@ -171,13 +173,13 @@ const getTypeLabel = () => {
                         {{ getTypeLabel() }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        Manage your digital signatures
+                        {{ $t('Manage your digital signatures') }}
                     </p>
                 </div>
                 <Button as-child>
                     <Link :href="signatureRoutes.create.url()">
                         <Plus class="mr-2 h-4 w-4" />
-                        Sign Document
+                        {{ $t('Sign Document') }}
                     </Link>
                 </Button>
             </div>
@@ -191,7 +193,7 @@ const getTypeLabel = () => {
                             class="flex items-center gap-2"
                         >
                             <FileSignature class="h-4 w-4" />
-                            All
+                            {{ $t('All') }}
                         </Link>
                     </TabsTrigger>
                     <TabsTrigger value="pending" as-child>
@@ -200,7 +202,7 @@ const getTypeLabel = () => {
                             class="flex items-center gap-2"
                         >
                             <Clock class="h-4 w-4" />
-                            Pending
+                            {{ $t('Pending') }}
                         </Link>
                     </TabsTrigger>
                     <TabsTrigger value="revoked" as-child>
@@ -209,7 +211,7 @@ const getTypeLabel = () => {
                             class="flex items-center gap-2"
                         >
                             <Archive class="h-4 w-4" />
-                            Revoked
+                            {{ $t('Revoked') }}
                         </Link>
                     </TabsTrigger>
                     <TabsTrigger value="expired" as-child>
@@ -218,7 +220,7 @@ const getTypeLabel = () => {
                             class="flex items-center gap-2"
                         >
                             <AlertCircle class="h-4 w-4" />
-                            Expired
+                            {{ $t('Expired') }}
                         </Link>
                     </TabsTrigger>
                 </TabsList>
@@ -227,17 +229,21 @@ const getTypeLabel = () => {
             <!-- Stats Card -->
             <Card>
                 <CardHeader class="pb-3">
-                    <CardTitle class="text-sm font-medium"
-                        >Total Signatures</CardTitle
-                    >
+                    <CardTitle class="text-sm font-medium">{{
+                        $t('Total Signatures')
+                    }}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">
                         {{ props.stats.total }}
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
-                        {{ props.stats.valid }} valid,
-                        {{ props.stats.pending }} pending
+                        {{
+                            $t(':valid valid, :pending pending', {
+                                valid: props.stats.valid,
+                                pending: props.stats.pending,
+                            })
+                        }}
                     </p>
                 </CardContent>
             </Card>
@@ -245,18 +251,22 @@ const getTypeLabel = () => {
             <!-- Signatures Table -->
             <Card>
                 <CardHeader class="pb-3">
-                    <CardTitle>All Signatures</CardTitle>
+                    <CardTitle>{{ $t('All Signatures') }}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Document / Signer</TableHead>
-                                <TableHead>Key / Algorithm</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Signed At</TableHead>
-                                <TableHead>Format</TableHead>
-                                <TableHead>Verif.</TableHead>
+                                <TableHead>{{
+                                    $t('Document / Signer')
+                                }}</TableHead>
+                                <TableHead>{{
+                                    $t('Key / Algorithm')
+                                }}</TableHead>
+                                <TableHead>{{ $t('Status') }}</TableHead>
+                                <TableHead>{{ $t('Signed At') }}</TableHead>
+                                <TableHead>{{ $t('Format') }}</TableHead>
+                                <TableHead>{{ $t('Verif.') }}</TableHead>
                                 <TableHead class="text-right"
                                     >Actions</TableHead
                                 >
@@ -271,7 +281,7 @@ const getTypeLabel = () => {
                                         <FileSignature
                                             class="mb-2 h-8 w-8 opacity-50"
                                         />
-                                        <p>No signatures found</p>
+                                        <p>{{ $t('No signatures found') }}</p>
                                         <Button
                                             variant="link"
                                             as-child
@@ -281,7 +291,11 @@ const getTypeLabel = () => {
                                                 :href="
                                                     signatureRoutes.create.url()
                                                 "
-                                                >Sign your first document</Link
+                                                >{{
+                                                    $t(
+                                                        'Sign your first document',
+                                                    )
+                                                }}</Link
                                             >
                                         </Button>
                                     </div>
@@ -411,7 +425,7 @@ const getTypeLabel = () => {
                                                     class="flex items-center"
                                                 >
                                                     <Eye class="mr-2 h-4 w-4" />
-                                                    View Details
+                                                    {{ $t('View Details') }}
                                                 </Link>
                                             </DropdownMenuItem>
                                             <DropdownMenuItem as-child>
@@ -431,7 +445,7 @@ const getTypeLabel = () => {
                                                     <Shield
                                                         class="mr-2 h-4 w-4"
                                                     />
-                                                    Verify
+                                                    {{ $t('Verify') }}
                                                 </Link>
                                             </DropdownMenuItem>
                                             <DropdownMenuSeparator />
@@ -448,7 +462,7 @@ const getTypeLabel = () => {
                                                     <KeyRound
                                                         class="mr-2 h-4 w-4"
                                                     />
-                                                    View Key
+                                                    {{ $t('View Key') }}
                                                 </Link>
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>

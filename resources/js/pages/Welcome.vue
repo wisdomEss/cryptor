@@ -13,8 +13,9 @@ import {
     Mail,
     MapPin,
 } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import { t } from '@/lib/i18n';
 import { dashboard, login, register } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
 
@@ -26,42 +27,42 @@ const toggleMenu = () => {
     isMenuOpen.value = !isMenuOpen.value;
 };
 
-const features = [
+const features = computed(() => [
     {
         icon: KeyRound,
-        title: 'Génération de clés',
-        description: 'Création de paires RSA et ECDSA sécurisées.',
+        title: t('Key generation'),
+        description: t('Secure RSA and ECDSA key pairs.'),
     },
     {
         icon: FileSignature,
-        title: 'Signature de documents',
-        description: 'Signature numérique compatible PKCS#7 et CMS.',
+        title: t('Document signing'),
+        description: t('Digital signatures compatible with PKCS#7 and CMS.'),
     },
     {
         icon: Eye,
-        title: 'Vérifier un document',
-        description: 'Vérification d’authenticité sans authentification.',
+        title: t('Verify a document'),
+        description: t('Check authenticity without an account.'),
     },
     {
         icon: Lock,
-        title: 'Sécurité',
-        description: 'Clés privées chiffrées et stockage protégé.',
+        title: t('Security'),
+        description: t('Encrypted private keys and protected storage.'),
     },
     {
         icon: Clock,
-        title: 'Horodatage',
-        description: 'Chaque signature est horodatée.',
+        title: t('Timestamp'),
+        description: t('Every signature is timestamped.'),
     },
     {
         icon: Users,
-        title: 'Gestion centralisée',
-        description: 'Tableau de bord pour gérer clés et signatures.',
+        title: t('Centralized management'),
+        description: t('A dashboard to manage keys and signatures.'),
     },
-];
+]);
 </script>
 
 <template>
-    <Head title="Cryptor - Signature Numérique" />
+    <Head :title="$t('Cryptor - Digital Signature')" />
 
     <div class="flex min-h-screen flex-col bg-white dark:bg-gray-950">
         <!-- ================= NAVBAR ================= -->
@@ -88,17 +89,17 @@ const features = [
                     <a
                         href="#home"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
-                        >Accueil</a
+                        >{{ $t('Home') }}</a
                     >
                     <a
                         href="#features"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
-                        >Fonctionnalités</a
+                        >{{ $t('Features') }}</a
                     >
                     <a
                         href="#contact"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
-                        >Contact</a
+                        >{{ $t('Contact') }}</a
                     >
                 </div>
 
@@ -107,7 +108,7 @@ const features = [
                         :href="verificationRoutes.public.url()"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
                     >
-                        Vérifier un document
+                        {{ $t('Verify a document') }}
                     </Link>
 
                     <template v-if="$page.props.auth?.user">
@@ -115,7 +116,7 @@ const features = [
                             :href="dashboard.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
-                            Dashboard
+                            {{ $t('Dashboard') }}
                         </Link>
                     </template>
 
@@ -124,14 +125,14 @@ const features = [
                             :href="login.url()"
                             class="text-sm text-gray-600 dark:text-gray-300"
                         >
-                            Se connecter
+                            {{ $t('Log in') }}
                         </Link>
                         <Link
                             v-if="canRegister"
                             :href="register.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
-                            S’enregistrer
+                            {{ $t('Register') }}
                         </Link>
                     </template>
                 </div>
@@ -151,12 +152,15 @@ const features = [
             <h1
                 class="text-4xl font-bold text-gray-900 sm:text-5xl dark:text-white"
             >
-                Plateforme de Signature Numérique
+                {{ $t('Digital Signature Platform') }}
             </h1>
 
             <p class="mx-auto mt-6 max-w-2xl text-gray-600 dark:text-gray-300">
-                Générez vos clés cryptographiques, signez vos documents et
-                vérifiez leur authenticité en toute sécurité.
+                {{
+                    $t(
+                        'Generate your cryptographic keys, sign your documents and check their authenticity securely.',
+                    )
+                }}
             </p>
 
             <div class="mt-10 flex flex-wrap justify-center gap-4">
@@ -165,7 +169,7 @@ const features = [
                         :href="dashboard.url()"
                         class="rounded-lg bg-gray-900 px-6 py-3 text-white dark:bg-white dark:text-black"
                     >
-                        Accéder au Dashboard
+                        {{ $t('Go to the dashboard') }}
                     </Link>
                 </template>
 
@@ -174,14 +178,14 @@ const features = [
                         :href="login.url()"
                         class="rounded-lg bg-gray-900 px-6 py-3 text-white dark:bg-white dark:text-black"
                     >
-                        Se connecter
+                        {{ $t('Log in') }}
                     </Link>
                     <Link
                         v-if="canRegister"
                         :href="register.url()"
                         class="rounded-lg border border-gray-300 px-6 py-3 dark:border-gray-700"
                     >
-                        S’enregistrer
+                        {{ $t('Register') }}
                     </Link>
                 </template>
 
@@ -189,7 +193,7 @@ const features = [
                     :href="verificationRoutes.public.url()"
                     class="rounded-lg border border-gray-300 px-6 py-3 dark:border-gray-700"
                 >
-                    Vérifier un document
+                    {{ $t('Verify a document') }}
                 </Link>
             </div>
         </section>
@@ -200,7 +204,7 @@ const features = [
                 <h2
                     class="text-center text-3xl font-bold text-gray-900 dark:text-white"
                 >
-                    Fonctionnalités
+                    {{ $t('Features') }}
                 </h2>
 
                 <div class="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -232,14 +236,15 @@ const features = [
         <section class="bg-white px-4 py-20 dark:bg-gray-950">
             <div class="mx-auto max-w-5xl text-center">
                 <h2 class="text-3xl font-bold text-gray-900 dark:text-white">
-                    Pourquoi utiliser une signature numérique ?
+                    {{ $t('Why use a digital signature?') }}
                 </h2>
 
                 <p class="mt-6 text-gray-600 dark:text-gray-300">
-                    La signature numérique garantit l’authenticité, l’intégrité
-                    et la non-répudiation d’un document électronique.
-                    Contrairement à une simple signature scannée, elle repose
-                    sur des mécanismes cryptographiques robustes.
+                    {{
+                        $t(
+                            'A digital signature guarantees the authenticity, integrity and non-repudiation of an electronic document. Unlike a scanned signature, it relies on robust cryptographic mechanisms.',
+                        )
+                    }}
                 </p>
 
                 <div class="mt-12 grid gap-8 text-left md:grid-cols-3">
@@ -247,11 +252,14 @@ const features = [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-white"
                         >
-                            Authenticité
+                            {{ $t('Authenticity') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
-                            Vérifie l’identité du signataire via certificat
-                            X.509.
+                            {{
+                                $t(
+                                    'Confirms the signer’s identity through an X.509 certificate.',
+                                )
+                            }}
                         </p>
                     </div>
 
@@ -259,11 +267,14 @@ const features = [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-white"
                         >
-                            Intégrité
+                            {{ $t('Integrity') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
-                            Toute modification du document invalide la
-                            signature.
+                            {{
+                                $t(
+                                    'Any change to the document invalidates the signature.',
+                                )
+                            }}
                         </p>
                     </div>
 
@@ -271,10 +282,14 @@ const features = [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-gray-400"
                         >
-                            Non-répudiation
+                            {{ $t('Non-repudiation') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
-                            Le signataire ne peut nier avoir signé le document.
+                            {{
+                                $t(
+                                    'The signer cannot deny having signed the document.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -286,7 +301,7 @@ const features = [
                 <h2
                     class="text-center text-3xl font-bold text-gray-900 dark:text-white"
                 >
-                    Comment ça fonctionne ?
+                    {{ $t('How does it work?') }}
                 </h2>
 
                 <div class="mt-16 grid gap-8 text-center md:grid-cols-4">
@@ -297,7 +312,7 @@ const features = [
                             1
                         </div>
                         <p class="mt-3 text-gray-600 dark:text-gray-400">
-                            Génération d’une paire de clés cryptographiques.
+                            {{ $t('A cryptographic key pair is generated.') }}
                         </p>
                     </div>
 
@@ -308,7 +323,7 @@ const features = [
                             2
                         </div>
                         <p class="mt-3 text-gray-600 dark:text-gray-400">
-                            Création d’un certificat X.509.
+                            {{ $t('An X.509 certificate is created.') }}
                         </p>
                     </div>
 
@@ -319,7 +334,9 @@ const features = [
                             3
                         </div>
                         <p class="mt-3 text-gray-600 dark:text-gray-400">
-                            Signature du document via PKCS#7 ou CMS.
+                            {{
+                                $t('The document is signed with PKCS#7 / CMS.')
+                            }}
                         </p>
                     </div>
 
@@ -330,7 +347,11 @@ const features = [
                             4
                         </div>
                         <p class="mt-3 text-gray-600 dark:text-gray-400">
-                            Vérification cryptographique de la signature.
+                            {{
+                                $t(
+                                    'The signature is verified cryptographically.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -340,27 +361,51 @@ const features = [
         <section class="bg-white px-4 py-20 dark:bg-gray-950">
             <div class="mx-auto max-w-5xl text-center">
                 <h2 class="text-3xl font-bold text-gray-900 dark:text-white">
-                    Standards et Conformité
+                    {{ $t('Standards and compliance') }}
                 </h2>
 
                 <p class="mt-6 text-gray-600 dark:text-gray-300">
-                    La plateforme repose sur des standards cryptographiques
-                    reconnus internationalement.
+                    {{
+                        $t(
+                            'The platform relies on internationally recognized cryptographic standards.',
+                        )
+                    }}
                 </p>
 
                 <div class="mt-12 grid gap-8 text-left md:grid-cols-2">
                     <ul class="space-y-3 text-gray-600 dark:text-gray-400">
-                        <li>• Certificats X.509</li>
-                        <li>• Signature PKCS#7 / CMS</li>
-                        <li>• RSA 2048 / 4096 bits</li>
-                        <li>• ECDSA</li>
+                        <li>
+                            <span aria-hidden="true">• </span
+                            >{{ $t('X.509 certificates') }}
+                        </li>
+                        <li>
+                            <span aria-hidden="true">• </span
+                            >{{ $t('PKCS#7 / CMS signatures') }}
+                        </li>
+                        <li>
+                            <span aria-hidden="true">• </span>RSA 2048 / 4096
+                            bits
+                        </li>
+                        <li><span aria-hidden="true">• </span>ECDSA</li>
                     </ul>
 
                     <ul class="space-y-3 text-gray-600 dark:text-gray-400">
-                        <li>• Hash SHA-256</li>
-                        <li>• Chiffrement AES-256</li>
-                        <li>• Horodatage sécurisé</li>
-                        <li>• Vérification indépendante</li>
+                        <li>
+                            <span aria-hidden="true">• </span
+                            >{{ $t('SHA-256 hashing') }}
+                        </li>
+                        <li>
+                            <span aria-hidden="true">• </span
+                            >{{ $t('AES-256 encryption') }}
+                        </li>
+                        <li>
+                            <span aria-hidden="true">• </span
+                            >{{ $t('Secure timestamping') }}
+                        </li>
+                        <li>
+                            <span aria-hidden="true">• </span
+                            >{{ $t('Independent verification') }}
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -370,7 +415,7 @@ const features = [
         <section class="bg-gray-50 px-4 py-20 dark:bg-gray-900">
             <div class="mx-auto max-w-6xl text-center">
                 <h2 class="text-3xl font-bold text-gray-900 dark:text-white">
-                    Cas d’utilisation
+                    {{ $t('Use cases') }}
                 </h2>
 
                 <div class="mt-12 grid gap-8 text-left md:grid-cols-3">
@@ -378,10 +423,14 @@ const features = [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-white"
                         >
-                            Documents académiques
+                            {{ $t('Academic documents') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
-                            Validation de diplômes, attestations et certificats.
+                            {{
+                                $t(
+                                    'Validation of diplomas, attestations and certificates.',
+                                )
+                            }}
                         </p>
                     </div>
 
@@ -389,10 +438,14 @@ const features = [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-white"
                         >
-                            Contrats numériques
+                            {{ $t('Digital contracts') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
-                            Signature sécurisée de contrats et conventions.
+                            {{
+                                $t(
+                                    'Secure signing of contracts and agreements.',
+                                )
+                            }}
                         </p>
                     </div>
 
@@ -400,10 +453,14 @@ const features = [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-white"
                         >
-                            Archivage sécurisé
+                            {{ $t('Secure archiving') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
-                            Conservation de documents avec preuve d’intégrité.
+                            {{
+                                $t(
+                                    'Document retention with proof of integrity.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -418,11 +475,14 @@ const features = [
                     <h2
                         class="text-3xl font-bold text-gray-900 dark:text-white"
                     >
-                        Contact
+                        {{ $t('Contact') }}
                     </h2>
                     <p class="mt-4 text-gray-600 dark:text-gray-300">
-                        Pour toute question concernant l’utilisation ou la
-                        sécurité de la plateforme.
+                        {{
+                            $t(
+                                'For any question about using the platform or its security.',
+                            )
+                        }}
                     </p>
 
                     <div
@@ -435,7 +495,7 @@ const features = [
 
                         <div class="flex items-center gap-3">
                             <MapPin class="h-5 w-5" />
-                            Maroc
+                            {{ $t('Morocco') }}
                         </div>
                     </div>
                 </div>
@@ -447,19 +507,19 @@ const features = [
                     <form class="space-y-4">
                         <input
                             type="text"
-                            placeholder="Nom"
+                            :placeholder="$t('Name')"
                             class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700"
                         />
 
                         <input
                             type="email"
-                            placeholder="Email"
+                            :placeholder="$t('Email')"
                             class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700"
                         />
 
                         <textarea
                             rows="4"
-                            placeholder="Message"
+                            :placeholder="$t('Message')"
                             class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700"
                         ></textarea>
 
@@ -467,7 +527,7 @@ const features = [
                             type="submit"
                             class="w-full rounded-lg bg-gray-900 py-2 text-white dark:bg-white dark:text-black"
                         >
-                            Envoyer
+                            {{ $t('Send') }}
                         </button>
                     </form>
                 </div>
@@ -487,7 +547,11 @@ const features = [
                         <span class="font-semibold">Cryptor</span>
                     </div>
                     <p class="text-gray-600 dark:text-gray-400">
-                        Plateforme académique de signature numérique sécurisée.
+                        {{
+                            $t(
+                                'An academic platform for secure digital signatures.',
+                            )
+                        }}
                     </p>
                 </div>
 
@@ -495,16 +559,20 @@ const features = [
                     <h4
                         class="mb-3 font-semibold text-gray-900 dark:text-white"
                     >
-                        Navigation
+                        {{ $t('Navigation') }}
                     </h4>
                     <ul class="space-y-2 text-gray-600 dark:text-gray-400">
-                        <li><a href="#features">Fonctionnalités</a></li>
                         <li>
-                            <Link :href="verificationRoutes.public.url()"
-                                >Vérifier un document</Link
-                            >
+                            <a href="#features">{{ $t('Features') }}</a>
                         </li>
-                        <li><a href="#contact">Contact</a></li>
+                        <li>
+                            <Link :href="verificationRoutes.public.url()">{{
+                                $t('Verify a document')
+                            }}</Link>
+                        </li>
+                        <li>
+                            <a href="#contact">{{ $t('Contact') }}</a>
+                        </li>
                     </ul>
                 </div>
 
@@ -512,12 +580,18 @@ const features = [
                     <h4
                         class="mb-3 font-semibold text-gray-900 dark:text-white"
                     >
-                        Légal
+                        {{ $t('Legal') }}
                     </h4>
                     <ul class="space-y-2 text-gray-600 dark:text-gray-400">
-                        <li><a href="#">Mentions légales</a></li>
-                        <li><a href="#">Politique de confidentialité</a></li>
-                        <li><a href="#">Conditions d’utilisation</a></li>
+                        <li>
+                            <a href="#">{{ $t('Legal notice') }}</a>
+                        </li>
+                        <li>
+                            <a href="#">{{ $t('Privacy policy') }}</a>
+                        </li>
+                        <li>
+                            <a href="#">{{ $t('Terms of use') }}</a>
+                        </li>
                     </ul>
                 </div>
 
@@ -525,12 +599,12 @@ const features = [
                     <h4
                         class="mb-3 font-semibold text-gray-900 dark:text-white"
                     >
-                        Sécurité
+                        {{ $t('Security') }}
                     </h4>
                     <ul class="space-y-2 text-gray-600 dark:text-gray-400">
-                        <li>Chiffrement AES-256</li>
-                        <li>Conformité X.509</li>
-                        <li>Horodatage sécurisé</li>
+                        <li>{{ $t('AES-256 encryption') }}</li>
+                        <li>{{ $t('X.509 compliance') }}</li>
+                        <li>{{ $t('Secure timestamping') }}</li>
                     </ul>
                 </div>
             </div>
@@ -538,7 +612,8 @@ const features = [
             <div
                 class="border-t border-gray-200 py-6 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
             >
-                © {{ new Date().getFullYear() }} Cryptor — Tous droits réservés.
+                © {{ new Date().getFullYear() }} Cryptor —
+                {{ $t('All rights reserved.') }}
             </div>
         </footer>
     </div>

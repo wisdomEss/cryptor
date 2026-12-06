@@ -15,7 +15,7 @@ import {
     MoreHorizontal,
     Search,
 } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 
 import Pagination from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -60,6 +60,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime, t, verificationTypeLabel } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import signatureRoutes from '@/routes/signatures';
@@ -88,6 +89,7 @@ interface Verification {
 
 const props = defineProps<{
     verifications: Verification[];
+    stats: { valid: number; invalid: number; public: number };
     filters?: {
         search?: string;
         result?: string;
@@ -103,20 +105,20 @@ const props = defineProps<{
     };
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Verification',
+        title: t('Verification'),
         href: '#',
     },
     {
-        title: 'History',
+        title: t('History'),
         href: verificationRoutes.index.url(),
     },
-];
+]);
 
 // États des filtres
 const search = ref(props.filters?.search || '');
@@ -160,7 +162,7 @@ const resetFilters = () => {
 
 // Formater la date
 const formatDate = (date: string) => {
-    return new Date(date).toLocaleString();
+    return formatDateTime(date);
 };
 
 // Formater la durée
@@ -180,12 +182,12 @@ const getResultBadge = (result: boolean) => {
         ? {
               color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
               icon: CheckCircle2,
-              label: 'Valid',
+              label: t('Valid'),
           }
         : {
               color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
               icon: XCircle,
-              label: 'Invalid',
+              label: t('Invalid'),
           };
 };
 
@@ -204,7 +206,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
 </script>
 
 <template>
-    <Head title="Verification History" />
+    <Head :title="$t('Verification History')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
@@ -212,16 +214,16 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight">
-                        Verification History
+                        {{ $t('Verification History') }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        View all signature verifications performed
+                        {{ $t('View all signature verifications performed') }}
                     </p>
                 </div>
                 <Button as-child>
                     <Link :href="verificationRoutes.create.url()">
                         <ShieldCheck class="mr-2 h-4 w-4" />
-                        New Verification
+                        {{ $t('New Verification') }}
                     </Link>
                 </Button>
             </div>
@@ -232,9 +234,9 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Total Verifications</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Total Verifications')
+                        }}</CardTitle>
                         <ShieldCheck class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -248,12 +250,14 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium">Valid</CardTitle>
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Valid')
+                        }}</CardTitle>
                         <CheckCircle2 class="h-4 w-4 text-green-600" />
                     </CardHeader>
                     <CardContent>
                         <div class="text-2xl font-bold text-green-600">
-                            {{ verifications.filter((v) => v.result).length }}
+                            {{ stats.valid }}
                         </div>
                     </CardContent>
                 </Card>
@@ -262,14 +266,14 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Invalid</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Invalid')
+                        }}</CardTitle>
                         <XCircle class="h-4 w-4 text-red-600" />
                     </CardHeader>
                     <CardContent>
                         <div class="text-2xl font-bold text-red-600">
-                            {{ verifications.filter((v) => !v.result).length }}
+                            {{ stats.invalid }}
                         </div>
                     </CardContent>
                 </Card>
@@ -278,18 +282,14 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Public Verifications</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Public Verifications')
+                        }}</CardTitle>
                         <Globe class="h-4 w-4 text-blue-600" />
                     </CardHeader>
                     <CardContent>
                         <div class="text-2xl font-bold text-blue-600">
-                            {{
-                                verifications.filter(
-                                    (v) => v.is_public_verification,
-                                ).length
-                            }}
+                            {{ stats.public }}
                         </div>
                     </CardContent>
                 </Card>
@@ -298,22 +298,24 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
             <!-- Filters Card -->
             <Card>
                 <CardHeader>
-                    <CardTitle>Filters</CardTitle>
+                    <CardTitle>{{ $t('Filters') }}</CardTitle>
                     <CardDescription>
-                        Filter verifications by result, type, or date
+                        {{
+                            $t('Filter verifications by result, type, or date')
+                        }}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div class="grid gap-4 md:grid-cols-4">
                         <div class="space-y-2">
-                            <Label>Search</Label>
+                            <Label>{{ $t('Search') }}</Label>
                             <div class="relative">
                                 <Search
                                     class="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground"
                                 />
                                 <Input
                                     v-model="search"
-                                    placeholder="Search by file name..."
+                                    :placeholder="$t('Search by file name...')"
                                     class="pl-8"
                                     @keyup.enter="applyFilters"
                                 />
@@ -321,54 +323,60 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                         </div>
 
                         <div class="space-y-2">
-                            <Label>Result</Label>
+                            <Label>{{ $t('Result') }}</Label>
                             <Select
                                 v-model="resultFilter"
                                 @update:model-value="applyFilters"
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="All results" />
+                                    <SelectValue
+                                        :placeholder="$t('All results')"
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all"
-                                        >All results</SelectItem
-                                    >
-                                    <SelectItem value="valid"
-                                        >Valid only</SelectItem
-                                    >
-                                    <SelectItem value="invalid"
-                                        >Invalid only</SelectItem
-                                    >
+                                    <SelectItem value="all">{{
+                                        $t('All results')
+                                    }}</SelectItem>
+                                    <SelectItem value="valid">{{
+                                        $t('Valid only')
+                                    }}</SelectItem>
+                                    <SelectItem value="invalid">{{
+                                        $t('Invalid only')
+                                    }}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
                         <div class="space-y-2">
-                            <Label>Type</Label>
+                            <Label>{{ $t('Type') }}</Label>
                             <Select
                                 v-model="typeFilter"
                                 @update:model-value="applyFilters"
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="All types" />
+                                    <SelectValue
+                                        :placeholder="$t('All types')"
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all"
-                                        >All types</SelectItem
-                                    >
-                                    <SelectItem value="signature"
-                                        >Signature</SelectItem
-                                    >
-                                    <SelectItem value="hash">Hash</SelectItem>
-                                    <SelectItem value="public"
-                                        >Public</SelectItem
-                                    >
+                                    <SelectItem value="all">{{
+                                        $t('All types')
+                                    }}</SelectItem>
+                                    <SelectItem value="signature">{{
+                                        $t('Signature')
+                                    }}</SelectItem>
+                                    <SelectItem value="hash">{{
+                                        $t('Hash')
+                                    }}</SelectItem>
+                                    <SelectItem value="public">{{
+                                        $t('Public')
+                                    }}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
                         <div class="space-y-2">
-                            <Label>Date Range</Label>
+                            <Label>{{ $t('Date Range') }}</Label>
                             <div class="flex gap-2">
                                 <Input
                                     v-model="dateFrom"
@@ -388,7 +396,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
 
                     <div class="mt-4 flex justify-end">
                         <Button variant="ghost" size="sm" @click="resetFilters">
-                            Reset Filters
+                            {{ $t('Reset Filters') }}
                         </Button>
                     </div>
                 </CardContent>
@@ -400,12 +408,14 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Document / Signer</TableHead>
-                                <TableHead>Result</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead>Verified At</TableHead>
-                                <TableHead>Duration</TableHead>
-                                <TableHead>Verifier</TableHead>
+                                <TableHead>{{
+                                    $t('Document / Signer')
+                                }}</TableHead>
+                                <TableHead>{{ $t('Result') }}</TableHead>
+                                <TableHead>{{ $t('Type') }}</TableHead>
+                                <TableHead>{{ $t('Verified At') }}</TableHead>
+                                <TableHead>{{ $t('Duration') }}</TableHead>
+                                <TableHead>{{ $t('Verifier') }}</TableHead>
                                 <TableHead class="text-right"
                                     >Actions</TableHead
                                 >
@@ -420,7 +430,9 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                         <History
                                             class="mb-2 h-8 w-8 opacity-50"
                                         />
-                                        <p>No verifications found</p>
+                                        <p>
+                                            {{ $t('No verifications found') }}
+                                        </p>
                                         <Button
                                             variant="link"
                                             as-child
@@ -431,7 +443,11 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                                     verificationRoutes.create.url()
                                                 "
                                             >
-                                                Start your first verification
+                                                {{
+                                                    $t(
+                                                        'Start your first verification',
+                                                    )
+                                                }}
                                             </Link>
                                         </Button>
                                     </div>
@@ -455,8 +471,12 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                         <span
                                             class="mt-1 text-xs text-muted-foreground"
                                         >
-                                            Signed by:
-                                            {{ verif.signature.signer_name }}
+                                            {{
+                                                $t('Signed by :name', {
+                                                    name: verif.signature
+                                                        .signer_name,
+                                                })
+                                            }}
                                         </span>
                                     </div>
                                 </TableCell>
@@ -498,8 +518,10 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                         <span class="text-sm">
                                             {{
                                                 verif.is_public_verification
-                                                    ? 'Public'
-                                                    : verif.verification_type
+                                                    ? $t('Public')
+                                                    : verificationTypeLabel(
+                                                          verif.verification_type,
+                                                      )
                                             }}
                                         </span>
                                     </div>
@@ -518,9 +540,15 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                             <TooltipContent>
                                                 <p>
                                                     {{
-                                                        new Date(
+                                                        formatDateTime(
                                                             verif.verified_at,
-                                                        ).toLocaleString()
+                                                            {
+                                                                dateStyle:
+                                                                    'full',
+                                                                timeStyle:
+                                                                    'medium',
+                                                            },
+                                                        )
                                                     }}
                                                 </p>
                                             </TooltipContent>
@@ -551,7 +579,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                     <span
                                         v-else
                                         class="text-sm text-muted-foreground"
-                                        >Anonymous</span
+                                        >{{ $t('Anonymous') }}</span
                                     >
                                 </TableCell>
 
@@ -579,7 +607,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                                     class="flex items-center"
                                                 >
                                                     <Eye class="mr-2 h-4 w-4" />
-                                                    View Details
+                                                    {{ $t('View Details') }}
                                                 </Link>
                                             </DropdownMenuItem>
 
@@ -595,7 +623,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                                     <FileText
                                                         class="mr-2 h-4 w-4"
                                                     />
-                                                    View Signature
+                                                    {{ $t('View Signature') }}
                                                 </Link>
                                             </DropdownMenuItem>
 
@@ -616,7 +644,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                                 "
                                             >
                                                 <Copy class="mr-2 h-4 w-4" />
-                                                Copy Public Link
+                                                {{ $t('Copy Public Link') }}
                                             </DropdownMenuItem>
 
                                             <DropdownMenuSeparator />
@@ -640,7 +668,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                                     <ShieldCheck
                                                         class="mr-2 h-4 w-4"
                                                     />
-                                                    Verify Again
+                                                    {{ $t('Verify Again') }}
                                                 </Link>
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>

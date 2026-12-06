@@ -79,3 +79,38 @@ export function tc(
 
     return (one ? forms[0] : (forms[1] ?? forms[0])).trim();
 }
+
+/**
+ * Date (et heure) dans la langue affichée, et non dans celle du navigateur.
+ * Une valeur vide donne une chaîne vide.
+ */
+export function formatDateTime(
+    value: string | number | Date | null | undefined,
+    options: Intl.DateTimeFormatOptions = {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    },
+): string {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(current.value || 'en', options).format(
+        new Date(value),
+    );
+}
+
+/** Libellé d'un type de vérification (valeur de `verification_type`). */
+export function verificationTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+        hash: t('Document fingerprint'),
+        signature: t('Signature'),
+        certificate: t('Certificate'),
+        timestamp: t('Timestamp'),
+        auto: t('Automatic'),
+        manual: t('Manual'),
+        external: t('External signature'),
+    };
+
+    return labels[type] ?? type;
+}

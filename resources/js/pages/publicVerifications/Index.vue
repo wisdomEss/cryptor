@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import { formatDateTime, t } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard, login, register } from '@/routes';
 import publicApiRoutes from '@/routes/api/public';
@@ -57,31 +58,31 @@ const verificationResult = ref<null | {
 const trustInfo = (status: string) => {
     const infos: Record<string, { label: string; class: string }> = {
         trusted: {
-            label: "Émis par l'autorité CRYPTOR, valide",
+            label: t('Issued by the CRYPTOR authority, valid'),
             class: 'text-green-600 dark:text-green-400',
         },
         self_signed: {
-            label: "Auto-signé (non émis par l'autorité CRYPTOR)",
+            label: t('Self-signed (not issued by the CRYPTOR authority)'),
             class: 'text-yellow-600 dark:text-yellow-400',
         },
         untrusted: {
-            label: 'Émetteur inconnu (autorité non reconnue)',
+            label: t('Unknown issuer (unrecognized authority)'),
             class: 'text-red-600 dark:text-red-400',
         },
         expired: {
-            label: 'Certificat expiré',
+            label: t('Certificate expired'),
             class: 'text-red-600 dark:text-red-400',
         },
         revoked: {
-            label: 'Certificat révoqué',
+            label: t('Certificate revoked'),
             class: 'text-red-600 dark:text-red-400',
         },
         invalid: {
-            label: 'Certificat invalide',
+            label: t('Invalid certificate'),
             class: 'text-red-600 dark:text-red-400',
         },
         unknown: {
-            label: 'Aucun certificat à valider',
+            label: t('No certificate to validate'),
             class: 'text-gray-500 dark:text-gray-400',
         },
     };
@@ -92,19 +93,19 @@ const trustInfo = (status: string) => {
 const timestampInfo = (status: string) => {
     const infos: Record<string, { label: string; class: string }> = {
         trusted: {
-            label: 'Horodaté par une autorité de confiance (RFC 3161)',
+            label: t('Timestamped by a trusted authority (RFC 3161)'),
             class: 'text-green-600 dark:text-green-400',
         },
         untrusted_tsa: {
-            label: 'Horodaté par une autorité non reconnue (RFC 3161)',
+            label: t('Timestamped by an unrecognized authority (RFC 3161)'),
             class: 'text-yellow-600 dark:text-yellow-400',
         },
         internal: {
-            label: 'Horodatage interne (heure du serveur, sans tiers)',
+            label: t('Internal timestamp (server time, no third party)'),
             class: 'text-yellow-600 dark:text-yellow-400',
         },
         invalid: {
-            label: 'Horodatage invalide',
+            label: t('Invalid timestamp'),
             class: 'text-red-600 dark:text-red-400',
         },
     };
@@ -165,7 +166,7 @@ const removeFile = (type: 'file' | 'signature') => {
 
 const verifyByToken = () => {
     if (!verificationToken.value.trim()) {
-        tokenError.value = 'Veuillez entrer un token de vérification';
+        tokenError.value = t('Please enter a verification token');
         return;
     }
 
@@ -196,18 +197,18 @@ const verifyByToken = () => {
         })
         .catch((error) => {
             clearInterval(interval);
-            console.error('Erreur:', error);
+            console.error(error);
             verificationResult.value = {
                 success: false,
-                message: 'Erreur lors de la vérification',
+                message: t('Verification error'),
                 details: {
                     signature_valid: false,
                     document_integrity: false,
-                    signer: 'Inconnu',
+                    signer: t('Unknown'),
                     signed_at: '',
-                    algorithm: 'Inconnu',
+                    algorithm: t('Unknown'),
                     fingerprint: '',
-                    warning: 'Impossible de contacter le serveur',
+                    warning: t('Unable to reach the server'),
                 },
             };
             isVerifying.value = false;
@@ -216,7 +217,7 @@ const verifyByToken = () => {
 
 const verifyByUpload = () => {
     if (!selectedFile.value) {
-        alert('Veuillez sélectionner un fichier à vérifier');
+        alert(t('Please select a file to verify'));
         return;
     }
 
@@ -249,18 +250,18 @@ const verifyByUpload = () => {
         })
         .catch((error) => {
             clearInterval(interval);
-            console.error('Erreur:', error);
+            console.error(error);
             verificationResult.value = {
                 success: false,
-                message: 'Erreur lors de la vérification',
+                message: t('Verification error'),
                 details: {
                     signature_valid: false,
                     document_integrity: false,
-                    signer: 'Inconnu',
+                    signer: t('Unknown'),
                     signed_at: '',
-                    algorithm: 'Inconnu',
+                    algorithm: t('Unknown'),
                     fingerprint: '',
-                    warning: 'Impossible de contacter le serveur',
+                    warning: t('Unable to reach the server'),
                 },
             };
             isVerifying.value = false;
@@ -286,16 +287,16 @@ const resetVerification = () => {
 };
 
 const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return '0 ' + t('Bytes');
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [t('Bytes'), t('KB'), t('MB'), t('GB')];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
 const formatDate = (date: string | null) => {
-    if (!date) return 'N/A';
-    return new Date(date).toLocaleString('fr-FR');
+    if (!date) return t('N/A');
+    return formatDateTime(date);
 };
 
 const copyToClipboard = (text: string) => {
@@ -328,7 +329,7 @@ const getStatusBadge = (valid: boolean) => {
 </script>
 
 <template>
-    <Head title="Vérification Publique - Cryptor" />
+    <Head :title="`${$t('Public verification')} - Cryptor`" />
 
     <div class="flex min-h-screen flex-col bg-white dark:bg-gray-950">
         <!-- Navigation -->
@@ -351,13 +352,13 @@ const getStatusBadge = (valid: boolean) => {
                         href="/#home"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
                     >
-                        Accueil
+                        {{ $t('Home') }}
                     </Link>
                     <Link
                         href="/#features"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
                     >
-                        Fonctionnalités
+                        {{ $t('Features') }}
                     </Link>
                     <Link
                         href="/#contact"
@@ -373,7 +374,7 @@ const getStatusBadge = (valid: boolean) => {
                             :href="dashboard.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
-                            Dashboard
+                            {{ $t('Dashboard') }}
                         </Link>
                     </template>
                     <template v-else>
@@ -381,13 +382,13 @@ const getStatusBadge = (valid: boolean) => {
                             :href="login.url()"
                             class="text-sm text-gray-600 dark:text-gray-300"
                         >
-                            Se connecter
+                            {{ $t('Log in') }}
                         </Link>
                         <Link
                             :href="register.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
-                            S’enregistrer
+                            {{ $t('Register') }}
                         </Link>
                     </template>
                 </div>
@@ -417,13 +418,16 @@ const getStatusBadge = (valid: boolean) => {
                     <h1
                         class="text-3xl font-bold text-gray-900 sm:text-4xl dark:text-white"
                     >
-                        Vérification Publique
+                        {{ $t('Public verification') }}
                     </h1>
                     <p
                         class="mx-auto mt-4 max-w-2xl text-lg text-gray-600 dark:text-gray-300"
                     >
-                        Vérifiez l'authenticité d'une signature numérique sans
-                        créer de compte
+                        {{
+                            $t(
+                                'Check the authenticity of a digital signature without creating an account',
+                            )
+                        }}
                     </p>
                 </div>
 
@@ -465,8 +469,8 @@ const getStatusBadge = (valid: boolean) => {
                                 >
                                     {{
                                         verificationResult.success
-                                            ? 'Signature valide'
-                                            : 'Signature invalide'
+                                            ? $t('Valid signature')
+                                            : $t('Invalid signature')
                                     }}
                                 </h2>
                                 <p
@@ -483,7 +487,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Statut</span
+                                    >{{ $t('Status') }}</span
                                 >
                                 <div class="mt-1">
                                     <span
@@ -498,8 +502,8 @@ const getStatusBadge = (valid: boolean) => {
                                         {{
                                             verificationResult.details
                                                 .signature_valid
-                                                ? 'Valide'
-                                                : 'Invalide'
+                                                ? $t('Valid')
+                                                : $t('Invalid')
                                         }}
                                     </span>
                                 </div>
@@ -509,7 +513,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Intégrité</span
+                                    >{{ $t('Integrity') }}</span
                                 >
                                 <div class="mt-1">
                                     <span
@@ -524,8 +528,8 @@ const getStatusBadge = (valid: boolean) => {
                                         {{
                                             verificationResult.details
                                                 .document_integrity
-                                                ? 'Intact'
-                                                : 'Modifié'
+                                                ? $t('Intact')
+                                                : $t('Modified')
                                         }}
                                     </span>
                                 </div>
@@ -535,7 +539,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Signataire</span
+                                    >{{ $t('Signer') }}</span
                                 >
                                 <div class="mt-1 text-sm font-medium">
                                     {{ verificationResult.details.signer }}
@@ -546,7 +550,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Date</span
+                                    >{{ $t('Date') }}</span
                                 >
                                 <div class="mt-1 text-sm">
                                     {{
@@ -562,7 +566,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Algorithme</span
+                                    >{{ $t('Algorithm') }}</span
                                 >
                                 <div class="mt-1 text-sm">
                                     {{ verificationResult.details.algorithm }}
@@ -576,7 +580,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Certificat du signataire</span
+                                    >{{ $t('Signer certificate') }}</span
                                 >
                                 <div class="mt-1 text-sm">
                                     <span
@@ -599,14 +603,18 @@ const getStatusBadge = (valid: boolean) => {
                                         class="text-gray-500 dark:text-gray-400"
                                     >
                                         —
-                                        <a href="/pki/ca.crt" class="underline"
-                                            >certificat de l'autorité</a
+                                        <a
+                                            href="/pki/ca.crt"
+                                            class="underline"
+                                            >{{
+                                                $t('authority certificate')
+                                            }}</a
                                         >
                                         ·
                                         <a
                                             href="/pki/revocations.json"
                                             class="underline"
-                                            >liste de révocation</a
+                                            >{{ $t('revocation list') }}</a
                                         >
                                     </span>
                                 </div>
@@ -623,7 +631,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Horodatage</span
+                                    >{{ $t('Timestamp') }}</span
                                 >
                                 <div class="mt-1 text-sm">
                                     <span
@@ -651,10 +659,10 @@ const getStatusBadge = (valid: boolean) => {
                                     >
                                         —
                                         {{
-                                            new Date(
+                                            formatDateTime(
                                                 verificationResult.details
                                                     .timestamp.time,
-                                            ).toLocaleString('fr-FR')
+                                            )
                                         }}
                                     </span>
                                 </div>
@@ -664,7 +672,7 @@ const getStatusBadge = (valid: boolean) => {
                             >
                                 <span
                                     class="text-xs text-gray-500 dark:text-gray-400"
-                                    >Empreinte</span
+                                    >{{ $t('Fingerprint') }}</span
                                 >
                                 <div class="mt-1 flex items-center gap-2">
                                     <code
@@ -707,7 +715,7 @@ const getStatusBadge = (valid: boolean) => {
                                 @click="resetVerification"
                                 class="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
                             >
-                                Nouvelle vérification
+                                {{ $t('New Verification') }}
                             </button>
                             <button
                                 v-if="verificationResult.token"
@@ -725,7 +733,7 @@ const getStatusBadge = (valid: boolean) => {
                                 class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                             >
                                 <Copy class="mr-2 inline h-4 w-4" />
-                                Copier le lien
+                                {{ $t('Copy Link') }}
                             </button>
                         </div>
                     </div>
@@ -748,7 +756,7 @@ const getStatusBadge = (valid: boolean) => {
                             "
                         >
                             <Eye class="mr-2 inline h-4 w-4" />
-                            Par token
+                            {{ $t('By token') }}
                         </button>
                         <button
                             @click="verificationMethod = 'upload'"
@@ -760,7 +768,7 @@ const getStatusBadge = (valid: boolean) => {
                             "
                         >
                             <Upload class="mr-2 inline h-4 w-4" />
-                            Par fichier
+                            {{ $t('By file') }}
                         </button>
                     </div>
 
@@ -773,13 +781,13 @@ const getStatusBadge = (valid: boolean) => {
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                                Token de vérification
+                                {{ $t('Verification token') }}
                             </label>
                             <div class="relative">
                                 <input
                                     type="text"
                                     v-model="verificationToken"
-                                    placeholder="Entrez votre token"
+                                    :placeholder="$t('Enter your token')"
                                     class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2 pr-20 focus:ring-1 focus:ring-gray-900 focus:outline-none dark:border-gray-700 dark:focus:ring-white"
                                     :class="{ 'border-red-500': tokenError }"
                                     @keyup.enter="verifyByToken"
@@ -791,7 +799,7 @@ const getStatusBadge = (valid: boolean) => {
                                     "
                                     class="absolute top-1 right-1 rounded bg-gray-900 px-3 py-1 text-sm text-white disabled:opacity-50 dark:bg-white dark:text-black"
                                 >
-                                    Vérifier
+                                    {{ $t('Verify') }}
                                 </button>
                             </div>
                             <p
@@ -806,8 +814,11 @@ const getStatusBadge = (valid: boolean) => {
                             class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-400"
                         >
                             <Info class="mr-2 inline h-4 w-4 text-gray-500" />
-                            Le token vous a été fourni lors de la signature du
-                            document.
+                            {{
+                                $t(
+                                    'The token was provided to you when the document was signed.',
+                                )
+                            }}
                         </div>
                     </div>
 
@@ -818,7 +829,7 @@ const getStatusBadge = (valid: boolean) => {
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                                Document à vérifier
+                                {{ $t('Document to verify') }}
                             </label>
                             <div
                                 v-if="!selectedFile"
@@ -840,21 +851,20 @@ const getStatusBadge = (valid: boolean) => {
                                 <p
                                     class="mt-2 text-sm text-gray-600 dark:text-gray-300"
                                 >
-                                    Glissez-déposez ou
+                                    {{ $t('Drag and drop or') }}
                                     <span
                                         class="font-medium text-gray-900 dark:text-white"
-                                        >cliquez</span
+                                        >{{ $t('click') }}</span
                                     >
                                 </p>
                                 <p class="mt-1 text-xs text-gray-500">
-                                    PDF, DOC, DOCX, TXT, XML, JSON (max 10MB)
+                                    {{ $t('Any file type (max. 10 MB)') }}
                                 </p>
                                 <input
                                     type="file"
                                     ref="fileInput"
                                     class="hidden"
                                     @change="handleFileSelect($event, 'file')"
-                                    accept=".pdf,.doc,.docx,.txt,.xml,.json"
                                 />
                             </div>
                             <div
@@ -890,7 +900,7 @@ const getStatusBadge = (valid: boolean) => {
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                                Signature (optionnel)
+                                {{ $t('Signature (optional)') }}
                             </label>
                             <div
                                 v-if="!selectedSignatureFile"
@@ -912,7 +922,7 @@ const getStatusBadge = (valid: boolean) => {
                                 <p
                                     class="mt-1 text-sm text-gray-600 dark:text-gray-300"
                                 >
-                                    Ajouter un fichier .p7s ou .sig
+                                    {{ $t('Add a .p7s or .sig file') }}
                                 </p>
                                 <input
                                     type="file"
@@ -947,15 +957,18 @@ const getStatusBadge = (valid: boolean) => {
                             class="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-700 dark:bg-yellow-950/20 dark:text-yellow-300"
                         >
                             <HelpCircle class="mr-2 inline h-4 w-4" />
-                            Si vous avez une signature détachée (.p7s), vous
-                            pouvez l'ajouter.
+                            {{
+                                $t(
+                                    'If you have a detached signature (.p7s), you can add it.',
+                                )
+                            }}
                         </div>
                     </div>
 
                     <!-- Progression -->
                     <div v-if="isVerifying" class="mt-4">
                         <div class="mb-1 flex justify-between text-sm">
-                            <span>Vérification...</span>
+                            <span>{{ $t('Verifying...') }}</span>
                             <span>{{ verificationProgress }}%</span>
                         </div>
                         <div
@@ -981,8 +994,8 @@ const getStatusBadge = (valid: boolean) => {
                         />
                         {{
                             isVerifying
-                                ? 'Vérification...'
-                                : 'Vérifier la signature'
+                                ? $t('Verifying...')
+                                : $t('Verify Signature')
                         }}
                     </button>
                 </div>
@@ -998,12 +1011,12 @@ const getStatusBadge = (valid: boolean) => {
                             />
                         </div>
                         <h3 class="font-medium text-gray-900 dark:text-white">
-                            Sécurisé
+                            {{ $t('Secure') }}
                         </h3>
                         <p
                             class="mt-1 text-sm text-gray-500 dark:text-gray-400"
                         >
-                            Vérification cryptographique
+                            {{ $t('Cryptographic verification') }}
                         </p>
                     </div>
                     <div>
@@ -1015,12 +1028,12 @@ const getStatusBadge = (valid: boolean) => {
                             />
                         </div>
                         <h3 class="font-medium text-gray-900 dark:text-white">
-                            Public
+                            {{ $t('Public access') }}
                         </h3>
                         <p
                             class="mt-1 text-sm text-gray-500 dark:text-gray-400"
                         >
-                            Sans création de compte
+                            {{ $t('No account needed') }}
                         </p>
                     </div>
                     <div>
@@ -1032,12 +1045,12 @@ const getStatusBadge = (valid: boolean) => {
                             />
                         </div>
                         <h3 class="font-medium text-gray-900 dark:text-white">
-                            Multi-format
+                            {{ $t('Any format') }}
                         </h3>
                         <p
                             class="mt-1 text-sm text-gray-500 dark:text-gray-400"
                         >
-                            Tous types de fichiers
+                            {{ $t('All file types') }}
                         </p>
                     </div>
                 </div>
@@ -1051,8 +1064,8 @@ const getStatusBadge = (valid: boolean) => {
             <div
                 class="mx-auto max-w-7xl px-4 py-8 text-center text-sm text-gray-600 dark:text-gray-400"
             >
-                © {{ new Date().getFullYear() }} Cryptor — Vérification publique
-                de signatures numériques.
+                © {{ new Date().getFullYear() }} Cryptor —
+                {{ $t('Public verification of digital signatures.') }}
             </div>
         </footer>
     </div>

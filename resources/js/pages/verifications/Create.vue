@@ -17,7 +17,7 @@ import {
     Calendar,
     Fingerprint,
 } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,6 +43,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime, t } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
@@ -59,20 +60,20 @@ defineProps<{
     recentSignatures?: Signature[];
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Verification',
+        title: t('Verification'),
         href: '#',
     },
     {
-        title: 'Verify File',
+        title: t('Verify File'),
         href: verificationRoutes.create.url(),
     },
-];
+]);
 
 const form = useForm({
     file: null as File | null,
@@ -166,7 +167,6 @@ const submit = () => {
 
     form.post(verificationRoutes.store.url(), {
         onSuccess: (page) => {
-            console.log(page.props);
             clearInterval(interval);
             verificationProgress.value = 100;
 
@@ -189,7 +189,7 @@ const submit = () => {
             isVerifying.value = false;
             verificationResult.value = {
                 success: false,
-                message: 'Verification failed. Please try again.',
+                message: t('Verification failed. Please try again.'),
                 details: {} as any,
             };
             showResultDialog.value = true;
@@ -206,9 +206,9 @@ const resetForm = () => {
 };
 
 const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return '0 ' + t('Bytes');
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [t('Bytes'), t('KB'), t('MB'), t('GB')];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
@@ -225,12 +225,12 @@ const getFileIcon = (filename: string) => {
 };
 
 const formatDate = (date: string) => {
-    return new Date(date).toLocaleString();
+    return formatDateTime(date);
 };
 </script>
 
 <template>
-    <Head title="Verify File" />
+    <Head :title="$t('Verify File')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
@@ -238,18 +238,21 @@ const formatDate = (date: string) => {
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight">
-                        Verify File
+                        {{ $t('Verify File') }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        Verify the authenticity and integrity of a signed
-                        document
+                        {{
+                            $t(
+                                'Verify the authenticity and integrity of a signed document',
+                            )
+                        }}
                     </p>
                 </div>
                 <div class="flex gap-2">
                     <Button variant="outline" as-child>
                         <Link :href="verificationRoutes.index.url()">
                             <History class="mr-2 h-4 w-4" />
-                            History
+                            {{ $t('History') }}
                         </Link>
                     </Button>
                 </div>
@@ -262,16 +265,21 @@ const formatDate = (date: string) => {
                     <!-- Upload Form -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>Upload Files for Verification</CardTitle>
+                            <CardTitle>{{
+                                $t('Upload Files for Verification')
+                            }}</CardTitle>
                             <CardDescription>
-                                Upload the signed document and its signature
-                                file
+                                {{
+                                    $t(
+                                        'Upload the signed document and its signature file',
+                                    )
+                                }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-6">
                             <!-- Document Upload -->
                             <div class="space-y-2">
-                                <Label>Document</Label>
+                                <Label>{{ $t('Document') }}</Label>
                                 <div
                                     v-if="!selectedFile"
                                     class="rounded-lg border-2 border-dashed p-6 transition-colors"
@@ -297,19 +305,18 @@ const formatDate = (date: string) => {
                                             />
                                         </div>
                                         <p class="text-sm font-medium">
-                                            Drop your document here
+                                            {{ $t('Drop your document here') }}
                                         </p>
                                         <p
                                             class="mb-2 text-xs text-muted-foreground"
                                         >
-                                            or
+                                            {{ $t('or') }}
                                         </p>
                                         <Input
                                             type="file"
                                             class="hidden"
                                             id="file-upload"
                                             @change="handleFileSelect"
-                                            accept=".pdf,.doc,.docx,.txt,.xml,.json"
                                         />
                                         <Button
                                             variant="outline"
@@ -320,7 +327,7 @@ const formatDate = (date: string) => {
                                                 for="file-upload"
                                                 class="cursor-pointer"
                                             >
-                                                Browse Files
+                                                {{ $t('Browse Files') }}
                                             </label>
                                         </Button>
                                     </div>
@@ -372,7 +379,9 @@ const formatDate = (date: string) => {
 
                             <!-- Signature File Upload -->
                             <div class="space-y-2">
-                                <Label>Signature File (optional)</Label>
+                                <Label>{{
+                                    $t('Signature File (optional)')
+                                }}</Label>
                                 <div
                                     v-if="!selectedSignatureFile"
                                     class="rounded-lg border-2 border-dashed p-6 transition-colors"
@@ -406,12 +415,12 @@ const formatDate = (date: string) => {
                                             />
                                         </div>
                                         <p class="text-sm font-medium">
-                                            Drop signature file here
+                                            {{ $t('Drop signature file here') }}
                                         </p>
                                         <p
                                             class="mb-2 text-xs text-muted-foreground"
                                         >
-                                            or
+                                            {{ $t('or') }}
                                         </p>
                                         <Input
                                             type="file"
@@ -429,7 +438,7 @@ const formatDate = (date: string) => {
                                                 for="signature-upload"
                                                 class="cursor-pointer"
                                             >
-                                                Browse Files
+                                                {{ $t('Browse Files') }}
                                             </label>
                                         </Button>
                                     </div>
@@ -485,7 +494,11 @@ const formatDate = (date: string) => {
                                         for="include_details"
                                         class="text-sm font-normal"
                                     >
-                                        Include detailed verification report
+                                        {{
+                                            $t(
+                                                'Include detailed verification report',
+                                            )
+                                        }}
                                     </Label>
                                 </div>
                             </div>
@@ -493,7 +506,7 @@ const formatDate = (date: string) => {
                             <!-- Progress Bar -->
                             <div v-if="isVerifying" class="space-y-2">
                                 <div class="flex justify-between text-sm">
-                                    <span>Verifying...</span>
+                                    <span>{{ $t('Verifying...') }}</span>
                                     <span>{{ verificationProgress }}%</span>
                                 </div>
                                 <Progress
@@ -516,8 +529,8 @@ const formatDate = (date: string) => {
                                 <ShieldCheck v-else class="mr-2 h-4 w-4" />
                                 {{
                                     isVerifying
-                                        ? 'Verifying...'
-                                        : 'Verify Signature'
+                                        ? $t('Verifying...')
+                                        : $t('Verify Signature')
                                 }}
                             </Button>
                         </CardFooter>
@@ -529,9 +542,9 @@ const formatDate = (date: string) => {
                     <!-- Info Card -->
                     <Card>
                         <CardHeader>
-                            <CardTitle class="text-sm font-medium"
-                                >About Verification</CardTitle
-                            >
+                            <CardTitle class="text-sm font-medium">{{
+                                $t('About Verification')
+                            }}</CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-3 text-sm">
                             <div class="flex items-start gap-2">
@@ -539,8 +552,11 @@ const formatDate = (date: string) => {
                                     class="mt-0.5 h-4 w-4 shrink-0 text-green-600"
                                 />
                                 <p>
-                                    Verifies the cryptographic signature
-                                    authenticity
+                                    {{
+                                        $t(
+                                            'Verifies the cryptographic signature authenticity',
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <div class="flex items-start gap-2">
@@ -548,15 +564,24 @@ const formatDate = (date: string) => {
                                     class="mt-0.5 h-4 w-4 shrink-0 text-green-600"
                                 />
                                 <p>
-                                    Checks if the document has been modified
-                                    since signing
+                                    {{
+                                        $t(
+                                            'Checks if the document has been modified since signing',
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <div class="flex items-start gap-2">
                                 <CheckCircle2
                                     class="mt-0.5 h-4 w-4 shrink-0 text-green-600"
                                 />
-                                <p>Identifies the signer and signing time</p>
+                                <p>
+                                    {{
+                                        $t(
+                                            'Identifies the signer and signing time',
+                                        )
+                                    }}
+                                </p>
                             </div>
                         </CardContent>
                     </Card>
@@ -566,9 +591,9 @@ const formatDate = (date: string) => {
                         v-if="recentSignatures && recentSignatures.length > 0"
                     >
                         <CardHeader>
-                            <CardTitle class="text-sm font-medium"
-                                >Recent Signatures</CardTitle
-                            >
+                            <CardTitle class="text-sm font-medium">{{
+                                $t('Recent Signatures')
+                            }}</CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-3">
                             <div
@@ -642,8 +667,8 @@ const formatDate = (date: string) => {
                                 <DialogTitle>
                                     {{
                                         verificationResult?.success
-                                            ? 'Verification Successful'
-                                            : 'Verification Failed'
+                                            ? $t('Verification Successful')
+                                            : $t('Verification Failed')
                                     }}
                                 </DialogTitle>
                                 <DialogDescription>
@@ -660,7 +685,7 @@ const formatDate = (date: string) => {
                         <div class="grid grid-cols-2 gap-4">
                             <div class="space-y-2">
                                 <div class="text-sm text-muted-foreground">
-                                    Signature Status
+                                    {{ $t('Signature Status') }}
                                 </div>
                                 <Badge
                                     :class="
@@ -673,14 +698,14 @@ const formatDate = (date: string) => {
                                     {{
                                         verificationResult.details
                                             .signature_valid
-                                            ? 'Valid'
-                                            : 'Invalid'
+                                            ? $t('Valid')
+                                            : $t('Invalid')
                                     }}
                                 </Badge>
                             </div>
                             <div class="space-y-2">
                                 <div class="text-sm text-muted-foreground">
-                                    Document Integrity
+                                    {{ $t('Document Integrity') }}
                                 </div>
                                 <Badge
                                     :class="
@@ -693,8 +718,8 @@ const formatDate = (date: string) => {
                                     {{
                                         verificationResult.details
                                             .document_integrity
-                                            ? 'Intact'
-                                            : 'Modified'
+                                            ? $t('Intact')
+                                            : $t('Modified')
                                     }}
                                 </Badge>
                             </div>
@@ -706,9 +731,9 @@ const formatDate = (date: string) => {
                             <div class="flex items-center gap-2">
                                 <User class="h-4 w-4 text-muted-foreground" />
                                 <span class="text-sm"
-                                    ><span class="text-muted-foreground"
-                                        >Signer:</span
-                                    >
+                                    ><span class="text-muted-foreground">{{
+                                        $t('Signer:')
+                                    }}</span>
                                     {{
                                         verificationResult.details.signer
                                     }}</span
@@ -719,9 +744,9 @@ const formatDate = (date: string) => {
                                     class="h-4 w-4 text-muted-foreground"
                                 />
                                 <span class="text-sm"
-                                    ><span class="text-muted-foreground"
-                                        >Signed at:</span
-                                    >
+                                    ><span class="text-muted-foreground">{{
+                                        $t('Signed at:')
+                                    }}</span>
                                     {{
                                         formatDate(
                                             verificationResult.details
@@ -735,9 +760,9 @@ const formatDate = (date: string) => {
                                     class="h-4 w-4 text-muted-foreground"
                                 />
                                 <span class="text-sm"
-                                    ><span class="text-muted-foreground"
-                                        >Algorithm:</span
-                                    >
+                                    ><span class="text-muted-foreground">{{
+                                        $t('Algorithm:')
+                                    }}</span>
                                     {{
                                         verificationResult.details.algorithm
                                     }}</span
@@ -748,9 +773,9 @@ const formatDate = (date: string) => {
                                     class="h-4 w-4 text-muted-foreground"
                                 />
                                 <span class="text-sm"
-                                    ><span class="text-muted-foreground"
-                                        >Fingerprint:</span
-                                    ></span
+                                    ><span class="text-muted-foreground">{{
+                                        $t('Fingerprint:')
+                                    }}</span></span
                                 >
                                 <code
                                     class="ml-2 rounded bg-muted px-2 py-1 font-mono text-xs"
@@ -780,9 +805,9 @@ const formatDate = (date: string) => {
                         >
                             <div class="mb-2 flex items-center gap-2">
                                 <Globe class="h-4 w-4 text-muted-foreground" />
-                                <span class="text-sm font-medium"
-                                    >Public Verification Link</span
-                                >
+                                <span class="text-sm font-medium">{{
+                                    $t('Public Verification Link')
+                                }}</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <code
@@ -824,11 +849,11 @@ const formatDate = (date: string) => {
                             variant="outline"
                             @click="showResultDialog = false"
                         >
-                            Close
+                            {{ $t('Close') }}
                         </Button>
                         <div class="flex gap-2">
                             <Button variant="outline" @click="resetForm">
-                                Verify Another File
+                                {{ $t('Verify Another File') }}
                             </Button>
                             <Button
                                 v-if="verificationResult?.verification_id"
@@ -841,7 +866,7 @@ const formatDate = (date: string) => {
                                         )
                                     "
                                 >
-                                    View Full Report
+                                    {{ $t('View Full Report') }}
                                 </Link>
                             </Button>
                         </div>

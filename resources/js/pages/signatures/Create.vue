@@ -55,6 +55,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import signatureRoutes from '@/routes/signatures';
@@ -73,20 +74,20 @@ const props = defineProps<{
     keys: KeyPair[];
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Signatures',
+        title: t('Signatures'),
         href: signatureRoutes.index.url(),
     },
     {
-        title: 'Sign Document',
+        title: t('Sign Document'),
         href: signatureRoutes.create.url(),
     },
-];
+]);
 
 const form = useForm({
     file: null as File | null,
@@ -107,25 +108,25 @@ const showFormatGuide = ref(false);
 const recommendedFormat = ref<string | null>(null);
 
 // Types de fichiers et formats recommandés
-const fileTypeCategories = {
+const fileTypeCategories = computed(() => ({
     document: {
         extensions: ['pdf', 'doc', 'docx', 'odt', 'rtf', 'txt'],
         icon: FileText,
-        description: 'Documents texte, contrats, rapports',
+        description: t('Text documents, contracts, reports'),
         recommended: 'cms',
         formats: ['cms', 'pdf'],
     },
     image: {
         extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'webp'],
         icon: Image,
-        description: 'Images et photographies',
+        description: t('Images and photographs'),
         recommended: 'cms',
         formats: ['cms'],
     },
     archive: {
         extensions: ['zip', 'tar', 'gz', '7z', 'rar'],
         icon: Archive,
-        description: 'Fichiers compressés',
+        description: t('Compressed files'),
         recommended: 'cms',
         formats: ['cms'],
     },
@@ -145,82 +146,75 @@ const fileTypeCategories = {
             'h',
         ],
         icon: Code,
-        description: 'Code source, fichiers de configuration',
+        description: t('Source code, configuration files'),
         recommended: 'cms',
         formats: ['cms'],
     },
     executable: {
         extensions: ['exe', 'msi', 'deb', 'rpm', 'apk', 'appimage'],
         icon: File,
-        description: 'Fichiers exécutables, installateurs',
+        description: t('Executables, installers'),
         recommended: 'cms',
         formats: ['cms'],
     },
     database: {
         extensions: ['sql', 'db', 'sqlite', 'mdb'],
         icon: Database,
-        description: 'Bases de données, scripts SQL',
+        description: t('Databases, SQL scripts'),
         recommended: 'cms',
         formats: ['cms'],
     },
     spreadsheet: {
         extensions: ['xls', 'xlsx', 'ods', 'csv'],
         icon: FileSpreadsheet,
-        description: 'Tableurs, données structurées',
+        description: t('Spreadsheets, structured data'),
         recommended: 'cms',
         formats: ['cms'],
     },
-};
+}));
 
-// Options de format avec descriptions détaillées
-const formatOptions = [
-    // {
-    //     value: 'pkcs7',
-    //     label: 'PKCS#7',
-    //     description: 'Format standard pour signatures détachées',
-    //     longDescription: 'Idéal pour tous types de fichiers. La signature est séparée du document original.',
-    //     useCases: 'Contrats, documents légaux, archives, tout fichier nécessitant une signature indépendante',
-    //     icon: FileSignature,
-    //     compatibility: 'Très large - compatible avec la plupart des outils de signature'
-    // },
+// Options de format. Les deux produisent le même CMS détaché (.p7s) : le PDF n'est pas modifié.
+const formatOptions = computed(() => [
     {
         value: 'cms',
         label: 'CMS',
-        description: 'Cryptographie avancée',
-        longDescription:
-            "Format européen standard, basé sur PKCS#7 avec plus d'options",
-        useCases:
-            'Documents sensibles, transactions sécurisées, échanges inter-administrations',
+        description: t('Detached signature (.p7s)'),
+        longDescription: t(
+            'Standard detached signature (CMS, RFC 5652). The document is not modified: the signature is a separate .p7s file.',
+        ),
+        useCases: t('Any file: contracts, archives, software, data'),
         icon: Shield,
-        compatibility:
-            'Large - utilisé dans les systèmes gouvernementaux européens',
+        compatibility: t(
+            'Broad: verifiable with OpenSSL and most signature tools',
+        ),
     },
     {
         value: 'pdf',
-        label: 'PAdES',
-        description: 'Signature intégrée au PDF',
-        longDescription: 'Signature visible directement dans le document PDF',
-        useCases:
-            'Documents PDF à visualiser, factures électroniques, formulaires officiels',
+        label: 'PDF',
+        description: t('Detached signature of a PDF file'),
+        longDescription: t(
+            'The same CMS signature, recorded for a PDF document. The PDF itself is not modified: no signature is embedded in it.',
+        ),
+        useCases: t('PDF documents: invoices, forms, reports'),
         icon: FileText,
-        compatibility: 'Spécifique PDF - nécessite un lecteur PDF compatible',
+        compatibility: t('Same as CMS: verifiable with OpenSSL'),
     },
-];
+]);
 
-const expirationOptions = [
-    { value: 30, label: '30 days' },
-    { value: 90, label: '90 days' },
-    { value: 180, label: '6 months' },
-    { value: 365, label: '1 year' },
-    { value: 730, label: '2 years' },
-    { value: 0, label: 'Never expires' },
-];
+const expirationOptions = computed(() => [
+    { value: 30, label: t('30 days') },
+    { value: 90, label: t('90 days') },
+    { value: 180, label: t('6 months') },
+    { value: 365, label: t('1 year') },
+    { value: 730, label: t('2 years') },
+    { value: 0, label: t('Never expires') },
+]);
 
 // Détection du type de fichier
 const getFileCategory = (filename: string) => {
     const extension = filename.split('.').pop()?.toLowerCase() || '';
 
-    for (const [category, info] of Object.entries(fileTypeCategories)) {
+    for (const [category, info] of Object.entries(fileTypeCategories.value)) {
         if (info.extensions.includes(extension)) {
             return { category, ...info };
         }
@@ -230,7 +224,7 @@ const getFileCategory = (filename: string) => {
     return {
         category: 'other',
         icon: File,
-        description: 'Type de fichier générique',
+        description: t('Generic file'),
         recommended: 'cms',
         formats: ['cms'],
     };
@@ -288,9 +282,9 @@ const submit = () => {
 };
 
 const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return '0 ' + t('Bytes');
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [t('Bytes'), t('KB'), t('MB'), t('GB')];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
@@ -316,7 +310,7 @@ const fileCategoryIcon = computed(() => {
 </script>
 
 <template>
-    <Head title="Sign Document" />
+    <Head :title="$t('Sign Document')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
@@ -324,16 +318,16 @@ const fileCategoryIcon = computed(() => {
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight">
-                        Sign Document
+                        {{ $t('Sign Document') }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        Apply your digital signature to a document
+                        {{ $t('Apply your digital signature to a document') }}
                     </p>
                 </div>
                 <Button variant="outline" as-child>
                     <Link :href="signatureRoutes.index.url()">
                         <X class="mr-2 h-4 w-4" />
-                        Cancel
+                        {{ $t('Cancel') }}
                     </Link>
                 </Button>
             </div>
@@ -349,10 +343,14 @@ const fileCategoryIcon = computed(() => {
                             <CardHeader>
                                 <CardTitle class="flex items-center gap-2">
                                     <FileText class="h-5 w-5" />
-                                    Document to Sign
+                                    {{ $t('Document to Sign') }}
                                 </CardTitle>
                                 <CardDescription>
-                                    Upload the file you want to digitally sign
+                                    {{
+                                        $t(
+                                            'Upload the file you want to digitally sign',
+                                        )
+                                    }}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -381,13 +379,16 @@ const fileCategoryIcon = computed(() => {
                                             />
                                         </div>
                                         <h3 class="mb-1 text-lg font-semibold">
-                                            Drop your file here
+                                            {{ $t('Drop your file here') }}
                                         </h3>
                                         <p
                                             class="mb-4 text-sm text-muted-foreground"
                                         >
-                                            or click to browse from your
-                                            computer
+                                            {{
+                                                $t(
+                                                    'or click to browse from your computer',
+                                                )
+                                            }}
                                         </p>
                                         <Input
                                             type="file"
@@ -401,15 +402,17 @@ const fileCategoryIcon = computed(() => {
                                                 for="file-upload"
                                                 class="cursor-pointer"
                                             >
-                                                Choose File
+                                                {{ $t('Choose File') }}
                                             </label>
                                         </Button>
                                         <p
                                             class="mt-4 text-xs text-muted-foreground"
                                         >
-                                            Supported: PDF, DOC, DOCX, TXT, XML,
-                                            JSON, ZIP, EXE, DEB, SQL, Images,
-                                            and more
+                                            {{
+                                                $t(
+                                                    'Supported: PDF, DOC, DOCX, TXT, XML, JSON, ZIP, EXE, DEB, SQL, Images, and more',
+                                                )
+                                            }}
                                         </p>
                                     </div>
                                 </div>
@@ -468,13 +471,19 @@ const fileCategoryIcon = computed(() => {
                                                     <CheckCircle2
                                                         class="mr-1 h-3 w-3 text-green-600"
                                                     />
-                                                    Recommended:
                                                     {{
-                                                        formatOptions.find(
-                                                            (f) =>
-                                                                f.value ===
-                                                                recommendedFormat,
-                                                        )?.label
+                                                        $t(
+                                                            'Recommended: :format',
+                                                            {
+                                                                format:
+                                                                    formatOptions.find(
+                                                                        (f) =>
+                                                                            f.value ===
+                                                                            recommendedFormat,
+                                                                    )?.label ??
+                                                                    '',
+                                                            },
+                                                        )
                                                     }}
                                                 </Badge>
                                             </div>
@@ -493,7 +502,9 @@ const fileCategoryIcon = computed(() => {
                                         <div
                                             class="flex justify-between text-sm"
                                         >
-                                            <span>Uploading...</span>
+                                            <span>{{
+                                                $t('Uploading...')
+                                            }}</span>
                                             <span>{{ uploadProgress }}%</span>
                                         </div>
                                         <div
@@ -516,36 +527,47 @@ const fileCategoryIcon = computed(() => {
                             <CardHeader>
                                 <CardTitle class="flex items-center gap-2">
                                     <FileSignature class="h-5 w-5" />
-                                    Signature Details
+                                    {{ $t('Signature Details') }}
                                 </CardTitle>
                                 <CardDescription>
-                                    Add context information to your signature
+                                    {{
+                                        $t(
+                                            'Add context information to your signature',
+                                        )
+                                    }}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent class="space-y-4">
                                 <!-- Signing Reason -->
                                 <div class="space-y-2">
-                                    <Label for="signing_reason"
-                                        >Reason for signing</Label
-                                    >
+                                    <Label for="signing_reason">{{
+                                        $t('Reason for signing')
+                                    }}</Label>
                                     <Textarea
                                         id="signing_reason"
                                         v-model="form.signing_reason"
-                                        placeholder="e.g., I approve this contract, I certify this document..."
+                                        :placeholder="
+                                            $t(
+                                                'e.g., I approve this contract, I certify this document...',
+                                            )
+                                        "
                                         rows="3"
                                     />
                                     <p class="text-xs text-muted-foreground">
-                                        Optional: Explain why you're signing
-                                        this document
+                                        {{
+                                            $t(
+                                                "Optional: Explain why you're signing this document",
+                                            )
+                                        }}
                                     </p>
                                 </div>
 
                                 <!-- Location & Contact -->
                                 <div class="grid gap-4 md:grid-cols-2">
                                     <div class="space-y-2">
-                                        <Label for="signing_location"
-                                            >Location</Label
-                                        >
+                                        <Label for="signing_location">{{
+                                            $t('Location')
+                                        }}</Label>
                                         <div class="relative">
                                             <MapPin
                                                 class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -553,19 +575,21 @@ const fileCategoryIcon = computed(() => {
                                             <Input
                                                 id="signing_location"
                                                 v-model="form.signing_location"
-                                                placeholder="City, Country"
+                                                :placeholder="
+                                                    $t('City, Country')
+                                                "
                                                 class="pl-9"
                                             />
                                         </div>
                                     </div>
                                     <div class="space-y-2">
-                                        <Label for="contact_info"
-                                            >Contact information</Label
-                                        >
+                                        <Label for="contact_info">{{
+                                            $t('Contact information')
+                                        }}</Label>
                                         <Input
                                             id="contact_info"
                                             v-model="form.contact_info"
-                                            placeholder="Email or phone"
+                                            :placeholder="$t('Email or phone')"
                                         />
                                     </div>
                                 </div>
@@ -575,9 +599,9 @@ const fileCategoryIcon = computed(() => {
                                     <div
                                         class="flex items-center justify-between"
                                     >
-                                        <Label for="signature_format"
-                                            >Signature format</Label
-                                        >
+                                        <Label for="signature_format">{{
+                                            $t('Signature format')
+                                        }}</Label>
                                         <Button
                                             type="button"
                                             variant="ghost"
@@ -591,8 +615,8 @@ const fileCategoryIcon = computed(() => {
                                             <HelpCircle class="h-4 w-4" />
                                             {{
                                                 showFormatGuide
-                                                    ? 'Hide guide'
-                                                    : 'Show format guide'
+                                                    ? $t('Hide guide')
+                                                    : $t('Show format guide')
                                             }}
                                         </Button>
                                     </div>
@@ -603,7 +627,7 @@ const fileCategoryIcon = computed(() => {
                                         class="space-y-3 rounded-lg bg-muted/50 p-4"
                                     >
                                         <h4 class="text-sm font-medium">
-                                            Choose the right format:
+                                            {{ $t('Choose the right format:') }}
                                         </h4>
 
                                         <div
@@ -639,8 +663,11 @@ const fileCategoryIcon = computed(() => {
                                                         variant="default"
                                                         class="text-xs"
                                                     >
-                                                        Recommended for this
-                                                        file
+                                                        {{
+                                                            $t(
+                                                                'Recommended for this file',
+                                                            )
+                                                        }}
                                                     </Badge>
                                                 </div>
                                                 <p
@@ -651,17 +678,17 @@ const fileCategoryIcon = computed(() => {
                                                 <p
                                                     class="mt-2 text-xs text-muted-foreground"
                                                 >
-                                                    <span class="font-medium"
-                                                        >Best for:</span
-                                                    >
+                                                    <span class="font-medium">{{
+                                                        $t('Best for:')
+                                                    }}</span>
                                                     {{ format.useCases }}
                                                 </p>
                                                 <p
                                                     class="text-xs text-muted-foreground"
                                                 >
-                                                    <span class="font-medium"
-                                                        >Compatibility:</span
-                                                    >
+                                                    <span class="font-medium">{{
+                                                        $t('Compatibility:')
+                                                    }}</span>
                                                     {{ format.compatibility }}
                                                 </p>
                                             </div>
@@ -680,8 +707,8 @@ const fileCategoryIcon = computed(() => {
                                                 {{
                                                     form.signature_format ===
                                                     format.value
-                                                        ? 'Selected'
-                                                        : 'Select'
+                                                        ? $t('Selected')
+                                                        : $t('Select')
                                                 }}
                                             </Button>
                                         </div>
@@ -691,7 +718,9 @@ const fileCategoryIcon = computed(() => {
                                     <Select v-model="form.signature_format">
                                         <SelectTrigger>
                                             <SelectValue
-                                                placeholder="Select a format"
+                                                :placeholder="
+                                                    $t('Select a format')
+                                                "
                                             >
                                                 <template
                                                     v-if="form.signature_format"
@@ -762,7 +791,7 @@ const fileCategoryIcon = computed(() => {
                                                 class="gap-1"
                                             >
                                                 <Info class="h-4 w-4" />
-                                                About this format
+                                                {{ $t('About this format') }}
                                             </Button>
                                         </HoverCardTrigger>
                                         <HoverCardContent class="w-80">
@@ -788,7 +817,7 @@ const fileCategoryIcon = computed(() => {
                                                 <p
                                                     class="mt-2 text-sm font-medium"
                                                 >
-                                                    Use cases:
+                                                    {{ $t('Use cases:') }}
                                                 </p>
                                                 <p class="text-sm">
                                                     {{
@@ -807,13 +836,15 @@ const fileCategoryIcon = computed(() => {
                                 <!-- Expiration & Visual Options -->
                                 <div class="grid gap-4 md:grid-cols-2">
                                     <div class="space-y-2">
-                                        <Label for="expires_in_days"
-                                            >Valid for</Label
-                                        >
+                                        <Label for="expires_in_days">{{
+                                            $t('Valid for')
+                                        }}</Label>
                                         <Select v-model="form.expires_in_days">
                                             <SelectTrigger>
                                                 <SelectValue
-                                                    placeholder="Select expiration"
+                                                    :placeholder="
+                                                        $t('Select expiration')
+                                                    "
                                                 />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -845,7 +876,7 @@ const fileCategoryIcon = computed(() => {
                                             for="include_visual"
                                             class="cursor-pointer text-sm font-normal"
                                         >
-                                            Include visual signature
+                                            {{ $t('Include visual signature') }}
                                         </Label>
                                         <TooltipProvider>
                                             <Tooltip>
@@ -856,9 +887,11 @@ const fileCategoryIcon = computed(() => {
                                                 </TooltipTrigger>
                                                 <TooltipContent>
                                                     <p class="max-w-xs">
-                                                        Adds a visible signature
-                                                        block to the PDF
-                                                        document
+                                                        {{
+                                                            $t(
+                                                                'Records where the signature should appear on the PDF. The PDF file itself is not modified.',
+                                                            )
+                                                        }}
                                                     </p>
                                                 </TooltipContent>
                                             </Tooltip>
@@ -876,10 +909,10 @@ const fileCategoryIcon = computed(() => {
                             <CardHeader>
                                 <CardTitle class="flex items-center gap-2">
                                     <KeyRound class="h-5 w-5" />
-                                    Signing Key
+                                    {{ $t('Signing Key') }}
                                 </CardTitle>
                                 <CardDescription>
-                                    Select the key pair to use
+                                    {{ $t('Select the key pair to use') }}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -895,16 +928,20 @@ const fileCategoryIcon = computed(() => {
                                         />
                                     </div>
                                     <h3 class="mb-1 font-medium">
-                                        No keys available
+                                        {{ $t('No keys available') }}
                                     </h3>
                                     <p
                                         class="mb-4 text-sm text-muted-foreground"
                                     >
-                                        You need to generate a key pair first
+                                        {{
+                                            $t(
+                                                'You need to generate a key pair first',
+                                            )
+                                        }}
                                     </p>
                                     <Button as-child>
                                         <Link :href="keyRoutes.create.url()">
-                                            Generate Key
+                                            {{ $t('Generate Key') }}
                                         </Link>
                                     </Button>
                                 </div>
@@ -934,7 +971,7 @@ const fileCategoryIcon = computed(() => {
                                                     variant="outline"
                                                     class="text-xs"
                                                 >
-                                                    Default
+                                                    {{ $t('Default') }}
                                                 </Badge>
                                             </div>
                                             <div
@@ -987,7 +1024,7 @@ const fileCategoryIcon = computed(() => {
                                     class="w-full"
                                 >
                                     <Link :href="keyRoutes.create.url()">
-                                        + Generate New Key
+                                        {{ $t('+ Generate New Key') }}
                                     </Link>
                                 </Button>
                             </CardFooter>
@@ -996,22 +1033,24 @@ const fileCategoryIcon = computed(() => {
                         <!-- Summary Card -->
                         <Card v-if="selectedFile && form.key_pair_id">
                             <CardHeader>
-                                <CardTitle>Signature Summary</CardTitle>
+                                <CardTitle>{{
+                                    $t('Signature Summary')
+                                }}</CardTitle>
                             </CardHeader>
                             <CardContent class="space-y-3">
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-muted-foreground"
-                                        >Document:</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        $t('Document:')
+                                    }}</span>
                                     <span
                                         class="max-w-[150px] truncate font-medium"
                                         >{{ selectedFile.name }}</span
                                     >
                                 </div>
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-muted-foreground"
-                                        >Signing key:</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        $t('Signing key:')
+                                    }}</span>
                                     <span class="font-medium">{{
                                         keys.find(
                                             (k) => k.id === form.key_pair_id,
@@ -1019,9 +1058,9 @@ const fileCategoryIcon = computed(() => {
                                     }}</span>
                                 </div>
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-muted-foreground"
-                                        >Format:</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        $t('Format:')
+                                    }}</span>
                                     <span class="font-medium">{{
                                         formatOptions.find(
                                             (f) =>
@@ -1034,22 +1073,27 @@ const fileCategoryIcon = computed(() => {
                                     v-if="form.signature_format === 'pdf'"
                                     class="flex justify-between text-sm"
                                 >
-                                    <span class="text-muted-foreground"
-                                        >Visual signature:</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        $t('Visual signature:')
+                                    }}</span>
                                     <span class="font-medium">{{
-                                        form.include_visual ? 'Yes' : 'No'
+                                        form.include_visual
+                                            ? $t('Yes')
+                                            : $t('No')
                                     }}</span>
                                 </div>
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-muted-foreground"
-                                        >Expires:</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        $t('Expires:')
+                                    }}</span>
                                     <span class="font-medium">
                                         {{
                                             form.expires_in_days === 0
-                                                ? 'Never'
-                                                : `in ${form.expires_in_days} days`
+                                                ? $t('Never')
+                                                : $tc(
+                                                      'in :count day|in :count days',
+                                                      form.expires_in_days,
+                                                  )
                                         }}
                                     </span>
                                 </div>
@@ -1057,9 +1101,9 @@ const fileCategoryIcon = computed(() => {
                                     v-if="form.signing_location"
                                     class="flex justify-between text-sm"
                                 >
-                                    <span class="text-muted-foreground"
-                                        >Location:</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        $t('Location:')
+                                    }}</span>
                                     <span class="font-medium">{{
                                         form.signing_location
                                     }}</span>
@@ -1086,8 +1130,8 @@ const fileCategoryIcon = computed(() => {
                                     />
                                     {{
                                         form.processing
-                                            ? 'Signing...'
-                                            : 'Sign Document'
+                                            ? $t('Signing...')
+                                            : $t('Sign Document')
                                     }}
                                 </Button>
                             </CardFooter>
@@ -1096,10 +1140,13 @@ const fileCategoryIcon = computed(() => {
                         <!-- Info Alert -->
                         <Alert v-if="!selectedFile">
                             <Info class="h-4 w-4" />
-                            <AlertTitle>Ready to sign</AlertTitle>
+                            <AlertTitle>{{ $t('Ready to sign') }}</AlertTitle>
                             <AlertDescription>
-                                Upload a document to start the signing process.
-                                We'll recommend the best format for your file.
+                                {{
+                                    $t(
+                                        "Upload a document to start the signing process. We'll recommend the best format for your file.",
+                                    )
+                                }}
                             </AlertDescription>
                         </Alert>
                     </div>

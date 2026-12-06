@@ -104,6 +104,51 @@ class TranslationCoverageTest extends TestCase
         $this->assertContains(':count key found|:count keys found', $interface);
     }
 
+    /**
+     * Lignes du front qui contiennent du français écrit en dur (lettres accentuées) en dehors
+     * des commentaires et des clés de t() / $t() / tc() / $tc().
+     *
+     * @return list<string>
+     */
+    private function hardCodedFrench(string $code): array
+    {
+        $code = preg_replace('/<!--.*?-->/s', '', $code);
+        $code = preg_replace('#/\*.*?\*/#s', '', $code);
+        $code = preg_replace('#(^|[^:])//.*$#m', '$1', $code);
+        $code = preg_replace('/\$?tc?\(\s*(\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*")/', 'T(', $code);
+
+        return array_values(array_filter(
+            array_map('trim', explode("\n", $code)),
+            fn ($line) => preg_match('/[àâçéèêëîïôûùüÿœÀÂÇÉÈÊ’]/u', $line) === 1,
+        ));
+    }
+
+    public function test_interface_has_no_hard_coded_french_text(): void
+    {
+        // L'anglais est la langue source : un texte français écrit en dur resterait en
+        // français pour un visiteur anglophone.
+        $found = [];
+
+        foreach (File::allFiles(resource_path('js')) as $file) {
+            $path = str_replace('\\', '/', $file->getRelativePathname());
+            if (preg_match('#^(routes|actions|wayfinder)/#', $path) || ! preg_match('/\.(vue|ts)$/', $path)) {
+                continue;
+            }
+
+            foreach ($this->hardCodedFrench($file->getContents()) as $line) {
+                $found[] = "{$path} : {$line}";
+            }
+        }
+
+        $this->assertSame([], $found, "Texte français en dur (à passer par \$t() avec une clé anglaise) :\n".implode("\n", $found));
+    }
+
+    public function test_the_hard_coded_french_scan_finds_text(): void
+    {
+        $this->assertSame(['<h1>Vérification publique</h1>'], $this->hardCodedFrench("<h1>Vérification publique</h1>\n<p>{{ \$t('Verify') }}</p>"));
+        $this->assertSame([], $this->hardCodedFrench("<!-- Résultat -->\n// Détails\n{{ \$t('Café') }}\nconst a = t(\"Déjà\");"));
+    }
+
     public function test_french_file_has_no_empty_translation(): void
     {
         $empty = array_keys(array_filter($this->french(), fn ($v) => ! is_string($v) || trim($v) === ''));

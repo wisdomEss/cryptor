@@ -43,6 +43,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime, t, verificationTypeLabel } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import signatureRoutes from '@/routes/signatures';
@@ -139,24 +140,24 @@ const props = defineProps<{
     verification: Verification;
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Verification',
+        title: t('Verification'),
         href: '#',
     },
     {
-        title: 'History',
+        title: t('History'),
         href: verificationRoutes.index.url(),
     },
     {
         title: `Verification #${props.verification.id}`,
         href: verificationRoutes.show.url(props.verification.id),
     },
-];
+]);
 
 const activeTab = ref('overview');
 
@@ -167,20 +168,20 @@ const copyToClipboard = (text: string) => {
 };
 
 const formatDate = (date: string | null | undefined) => {
-    if (!date) return 'N/A';
-    return new Date(date).toLocaleString();
+    if (!date) return t('N/A');
+    return formatDateTime(date);
 };
 
 const formatDuration = (ms: number | null | undefined) => {
-    if (!ms) return 'N/A';
+    if (!ms) return t('N/A');
     if (ms < 1000) return `${ms}ms`;
     return `${(ms / 1000).toFixed(2)}s`;
 };
 
 const formatFileSize = (bytes: number | null | undefined) => {
-    if (!bytes || bytes === 0) return '0 Bytes';
+    if (!bytes || bytes === 0) return '0 ' + t('Bytes');
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [t('Bytes'), t('KB'), t('MB'), t('GB')];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
@@ -190,12 +191,12 @@ const getResultConfig = (result: boolean) => {
         ? {
               color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
               icon: CheckCircle2,
-              label: 'Valid',
+              label: t('Valid'),
           }
         : {
               color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
               icon: XCircle,
-              label: 'Invalid',
+              label: t('Invalid'),
           };
 };
 
@@ -220,23 +221,8 @@ const getTypeIcon = (type: string | undefined, isPublic: boolean) => {
 };
 
 const getTypeLabel = (type: string | undefined, isPublic: boolean) => {
-    if (isPublic) return 'Public';
-    switch (type) {
-        case 'hash':
-            return 'Hash';
-        case 'signature':
-            return 'Signature';
-        case 'certificate':
-            return 'Certificate';
-        case 'timestamp':
-            return 'Timestamp';
-        case 'auto':
-            return 'Auto';
-        case 'manual':
-            return 'Manual';
-        default:
-            return type || 'Unknown';
-    }
+    if (isPublic) return t('Public');
+    return type ? verificationTypeLabel(type) : t(t('Unknown'));
 };
 
 const resultConfig = computed(() => getResultConfig(props.verification.result));
@@ -263,7 +249,7 @@ const safeSignature = computed(() => {
             signer_id: 0,
             signature_value: '',
             signature_format: 'cms' as const,
-            algorithm_used: 'Unknown',
+            algorithm_used: t('Unknown'),
             signing_reason: null,
             signing_location: null,
             contact_info: null,
@@ -283,24 +269,24 @@ const safeSignature = computed(() => {
             updated_at: '',
             file: {
                 id: 0,
-                original_file_name: 'Unknown',
-                file_name: 'Unknown',
+                original_file_name: t('Unknown'),
+                file_name: t('Unknown'),
                 file_hash: '',
                 file_size: 0,
-                mime_type: 'Unknown',
+                mime_type: t('Unknown'),
                 file_extension: '',
                 uploader_id: 0,
                 created_at: '',
             },
             signer: {
                 id: 0,
-                name: 'Unknown',
-                email: 'Unknown',
+                name: t('Unknown'),
+                email: t('Unknown'),
             },
             keyPair: {
                 id: 0,
-                key_name: 'Unknown',
-                algorithm_used: 'Unknown',
+                key_name: t('Unknown'),
+                algorithm_used: t('Unknown'),
                 key_size: 0,
                 public_key: '',
             },
@@ -322,10 +308,10 @@ const safeVerificationDetails = computed(() => {
 });
 
 const safeVerifiedHash = computed(
-    () => props.verification.verified_hash || 'N/A',
+    () => props.verification.verified_hash || t('N/A'),
 );
 const safeExpectedHash = computed(
-    () => props.verification.expected_hash || 'N/A',
+    () => props.verification.expected_hash || t('N/A'),
 );
 const safeErrorMessage = computed(() => props.verification.error_message || '');
 const safeToken = computed(() => props.verification.verification_token || '');
@@ -333,7 +319,7 @@ const safeCertificateChain = computed(
     () => props.verification.certificate_chain || '',
 );
 const safeTimestampAuthority = computed(
-    () => props.verification.timestamp_authority_used || 'N/A',
+    () => props.verification.timestamp_authority_used || t('N/A'),
 );
 </script>
 
@@ -352,7 +338,7 @@ const safeTimestampAuthority = computed(
                 <div class="flex-1">
                     <div class="flex flex-wrap items-center gap-3">
                         <h1 class="text-2xl font-bold tracking-tight">
-                            Verification Details
+                            {{ $t('Verification Details') }}
                         </h1>
                         <Badge :class="resultConfig.color" class="text-sm">
                             <component
@@ -367,12 +353,15 @@ const safeTimestampAuthority = computed(
                             class="text-sm"
                         >
                             <Globe class="mr-1 h-3 w-3" />
-                            Public
+                            {{ $t('Public') }}
                         </Badge>
                     </div>
                     <p class="mt-1 text-sm text-muted-foreground">
-                        Verification performed on
-                        {{ formatDate(verification.verified_at) }}
+                        {{
+                            $t('Verification performed on :date', {
+                                date: formatDate(verification.verified_at),
+                            })
+                        }}
                     </p>
                 </div>
                 <div class="flex gap-2">
@@ -392,13 +381,13 @@ const safeTimestampAuthority = computed(
                         "
                     >
                         <Copy class="mr-2 h-4 w-4" />
-                        Copy Link
+                        {{ $t('Copy Link') }}
                     </Button>
 
                     <Button as-child>
                         <Link :href="verificationRoutes.create.url()">
                             <ShieldCheck class="mr-2 h-4 w-4" />
-                            New Verification
+                            {{ $t('New Verification') }}
                         </Link>
                     </Button>
                 </div>
@@ -407,7 +396,7 @@ const safeTimestampAuthority = computed(
             <!-- Alert pour les erreurs -->
             <Alert v-if="safeErrorMessage" variant="destructive">
                 <AlertCircle class="h-4 w-4" />
-                <AlertTitle>Verification Error</AlertTitle>
+                <AlertTitle>{{ $t('Verification Error') }}</AlertTitle>
                 <AlertDescription>
                     {{ safeErrorMessage }}
                 </AlertDescription>
@@ -418,15 +407,15 @@ const safeTimestampAuthority = computed(
                 <TabsList class="grid w-full grid-cols-3 lg:w-[400px]">
                     <TabsTrigger value="overview">
                         <Info class="mr-2 h-4 w-4" />
-                        Overview
+                        {{ $t('Overview') }}
                     </TabsTrigger>
                     <TabsTrigger value="details">
                         <FileText class="mr-2 h-4 w-4" />
-                        Details
+                        {{ $t('Details') }}
                     </TabsTrigger>
                     <TabsTrigger value="raw">
                         <Hash class="mr-2 h-4 w-4" />
-                        Raw Data
+                        {{ $t('Raw Data') }}
                     </TabsTrigger>
                 </TabsList>
 
@@ -441,10 +430,10 @@ const safeTimestampAuthority = computed(
                                     :class="resultConfig.color"
                                     class="h-5 w-5 rounded p-0.5"
                                 />
-                                Verification Result
+                                {{ $t('Verification Result') }}
                             </CardTitle>
                             <CardDescription>
-                                Overall status and key information
+                                {{ $t('Overall status and key information') }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -466,10 +455,13 @@ const safeTimestampAuthority = computed(
                                                 class="text-sm text-muted-foreground"
                                             >
                                                 {{
-                                                    resultConfig.label ===
-                                                    'Valid'
-                                                        ? 'The signature is cryptographically valid'
-                                                        : 'The signature could not be verified'
+                                                    verification.result
+                                                        ? $t(
+                                                              'The signature is cryptographically valid',
+                                                          )
+                                                        : $t(
+                                                              'The signature could not be verified',
+                                                          )
                                                 }}
                                             </div>
                                         </div>
@@ -480,7 +472,7 @@ const safeTimestampAuthority = computed(
                                             <div
                                                 class="text-xs text-muted-foreground"
                                             >
-                                                Verification Type
+                                                {{ $t('Verification Type') }}
                                             </div>
                                             <div
                                                 class="mt-1 flex items-center gap-1"
@@ -498,7 +490,7 @@ const safeTimestampAuthority = computed(
                                             <div
                                                 class="text-xs text-muted-foreground"
                                             >
-                                                Duration
+                                                {{ $t('Duration') }}
                                             </div>
                                             <div class="mt-1 text-sm">
                                                 {{
@@ -517,12 +509,13 @@ const safeTimestampAuthority = computed(
                                             class="h-4 w-4 text-muted-foreground"
                                         />
                                         <span class="text-sm"
-                                            ><span class="text-muted-foreground"
-                                                >Signer:</span
+                                            ><span
+                                                class="text-muted-foreground"
+                                                >{{ $t('Signer:') }}</span
                                             >
                                             {{
                                                 safeSignature.signer?.name ||
-                                                'Unknown'
+                                                $t('Unknown')
                                             }}</span
                                         >
                                     </div>
@@ -531,8 +524,9 @@ const safeTimestampAuthority = computed(
                                             class="h-4 w-4 text-muted-foreground"
                                         />
                                         <span class="text-sm"
-                                            ><span class="text-muted-foreground"
-                                                >Signed at:</span
+                                            ><span
+                                                class="text-muted-foreground"
+                                                >{{ $t('Signed at:') }}</span
                                             >
                                             {{
                                                 formatDate(
@@ -546,12 +540,13 @@ const safeTimestampAuthority = computed(
                                             class="h-4 w-4 text-muted-foreground"
                                         />
                                         <span class="text-sm"
-                                            ><span class="text-muted-foreground"
-                                                >Algorithm:</span
+                                            ><span
+                                                class="text-muted-foreground"
+                                                >{{ $t('Algorithm:') }}</span
                                             >
                                             {{
                                                 safeSignature.algorithm_used ||
-                                                'Unknown'
+                                                $t('Unknown')
                                             }}</span
                                         >
                                     </div>
@@ -560,12 +555,13 @@ const safeTimestampAuthority = computed(
                                             class="h-4 w-4 text-muted-foreground"
                                         />
                                         <span class="text-sm"
-                                            ><span class="text-muted-foreground"
-                                                >Format:</span
+                                            ><span
+                                                class="text-muted-foreground"
+                                                >{{ $t('Format:') }}</span
                                             >
                                             {{
                                                 safeSignature.signature_format ||
-                                                'Unknown'
+                                                $t('Unknown')
                                             }}</span
                                         >
                                     </div>
@@ -583,19 +579,19 @@ const safeTimestampAuthority = computed(
                                     class="flex items-center gap-2 text-lg"
                                 >
                                     <FileText class="h-5 w-5" />
-                                    Document Information
+                                    {{ $t('Document Information') }}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent class="space-y-3">
                                 <div>
                                     <div class="text-sm text-muted-foreground">
-                                        File Name
+                                        {{ $t('File Name') }}
                                     </div>
                                     <div class="font-medium">
                                         {{
                                             safeSignature.file
                                                 ?.original_file_name ||
-                                            'Unknown'
+                                            $t('Unknown')
                                         }}
                                     </div>
                                 </div>
@@ -605,7 +601,7 @@ const safeTimestampAuthority = computed(
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Size
+                                            {{ $t('Size') }}
                                         </div>
                                         <div>
                                             {{
@@ -620,12 +616,12 @@ const safeTimestampAuthority = computed(
                                         <div
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Type
+                                            {{ $t('Type') }}
                                         </div>
                                         <div>
                                             {{
                                                 safeSignature.file?.mime_type ||
-                                                'Unknown'
+                                                $t('Unknown')
                                             }}
                                         </div>
                                     </div>
@@ -635,7 +631,7 @@ const safeTimestampAuthority = computed(
                                     <div
                                         class="mb-1 text-sm text-muted-foreground"
                                     >
-                                        File Hash (SHA-256)
+                                        {{ $t('File Hash (SHA-256)') }}
                                     </div>
                                     <div class="flex items-center gap-2">
                                         <code
@@ -660,7 +656,7 @@ const safeTimestampAuthority = computed(
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                    Copy hash
+                                                    {{ $t('Copy hash') }}
                                                 </TooltipContent>
                                             </Tooltip>
                                         </TooltipProvider>
@@ -676,7 +672,7 @@ const safeTimestampAuthority = computed(
                                     class="flex items-center gap-2 text-lg"
                                 >
                                     <User class="h-5 w-5" />
-                                    Signer Information
+                                    {{ $t('Signer Information') }}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent class="space-y-3">
@@ -688,7 +684,7 @@ const safeTimestampAuthority = computed(
                                         <div class="font-medium">
                                             {{
                                                 safeSignature.signer?.name ||
-                                                'Unknown'
+                                                $t('Unknown')
                                             }}
                                         </div>
                                         <div
@@ -704,12 +700,12 @@ const safeTimestampAuthority = computed(
                                 <Separator />
                                 <div>
                                     <div class="text-sm text-muted-foreground">
-                                        Key Used
+                                        {{ $t('Key Used') }}
                                     </div>
                                     <div class="mt-1 font-medium">
                                         {{
                                             safeSignature.keyPair?.key_name ||
-                                            'Unknown'
+                                            $t('Unknown')
                                         }}
                                     </div>
                                     <div
@@ -732,11 +728,14 @@ const safeTimestampAuthority = computed(
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2">
                                 <Globe class="h-5 w-5" />
-                                Public Verification Link
+                                {{ $t('Public Verification Link') }}
                             </CardTitle>
                             <CardDescription>
-                                Share this link to allow anyone to verify this
-                                signature
+                                {{
+                                    $t(
+                                        'Share this link to allow anyone to verify this signature',
+                                    )
+                                }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -773,7 +772,7 @@ const safeTimestampAuthority = computed(
                                     class="shrink-0"
                                 >
                                     <Copy class="mr-2 h-3 w-3" />
-                                    Copy
+                                    {{ $t('Copy') }}
                                 </Button>
                             </div>
                         </CardContent>
@@ -784,9 +783,11 @@ const safeTimestampAuthority = computed(
                 <TabsContent value="details" class="space-y-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Verification Details</CardTitle>
+                            <CardTitle>{{
+                                $t('Verification Details')
+                            }}</CardTitle>
                             <CardDescription>
-                                Complete verification report
+                                {{ $t('Complete verification report') }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4">
@@ -794,7 +795,7 @@ const safeTimestampAuthority = computed(
                             <div class="grid grid-cols-2 gap-4">
                                 <div class="space-y-1">
                                     <div class="text-sm text-muted-foreground">
-                                        Verification ID
+                                        {{ $t('Verification ID') }}
                                     </div>
                                     <div class="font-mono text-sm">
                                         #{{ verification.id }}
@@ -802,7 +803,7 @@ const safeTimestampAuthority = computed(
                                 </div>
                                 <div class="space-y-1">
                                     <div class="text-sm text-muted-foreground">
-                                        Signature ID
+                                        {{ $t('Signature ID') }}
                                     </div>
                                     <div class="font-mono text-sm">
                                         #{{ verification.signature_id }}
@@ -810,7 +811,7 @@ const safeTimestampAuthority = computed(
                                 </div>
                                 <div class="space-y-1">
                                     <div class="text-sm text-muted-foreground">
-                                        Type
+                                        {{ $t('Type') }}
                                     </div>
                                     <div class="flex items-center gap-1">
                                         <component
@@ -822,7 +823,7 @@ const safeTimestampAuthority = computed(
                                 </div>
                                 <div class="space-y-1">
                                     <div class="text-sm text-muted-foreground">
-                                        Verified At
+                                        {{ $t('Verified At') }}
                                     </div>
                                     <div>
                                         {{
@@ -832,7 +833,7 @@ const safeTimestampAuthority = computed(
                                 </div>
                                 <div class="space-y-1">
                                     <div class="text-sm text-muted-foreground">
-                                        Duration
+                                        {{ $t('Duration') }}
                                     </div>
                                     <div>
                                         {{
@@ -844,10 +845,13 @@ const safeTimestampAuthority = computed(
                                 </div>
                                 <div class="space-y-1">
                                     <div class="text-sm text-muted-foreground">
-                                        Verifier IP
+                                        {{ $t('Verifier IP') }}
                                     </div>
                                     <div>
-                                        {{ verification.verifier_ip || 'N/A' }}
+                                        {{
+                                            verification.verifier_ip ||
+                                            $t('N/A')
+                                        }}
                                     </div>
                                 </div>
                             </div>
@@ -856,7 +860,9 @@ const safeTimestampAuthority = computed(
 
                             <!-- Verifier Info -->
                             <div v-if="verification.verifier" class="space-y-2">
-                                <div class="text-sm font-medium">Verifier</div>
+                                <div class="text-sm font-medium">
+                                    {{ $t('Verifier') }}
+                                </div>
                                 <div class="flex items-center gap-2">
                                     <User
                                         class="h-4 w-4 text-muted-foreground"
@@ -872,9 +878,11 @@ const safeTimestampAuthority = computed(
                                 </div>
                             </div>
                             <div v-else class="space-y-2">
-                                <div class="text-sm font-medium">Verifier</div>
+                                <div class="text-sm font-medium">
+                                    {{ $t('Verifier') }}
+                                </div>
                                 <div class="text-sm text-muted-foreground">
-                                    Anonymous (not logged in)
+                                    {{ $t('Anonymous (not logged in)') }}
                                 </div>
                             </div>
 
@@ -883,14 +891,14 @@ const safeTimestampAuthority = computed(
                             <!-- Hash Comparison -->
                             <div class="space-y-3">
                                 <div class="text-sm font-medium">
-                                    Hash Verification
+                                    {{ $t('Hash Verification') }}
                                 </div>
                                 <div class="space-y-2">
                                     <div>
                                         <div
                                             class="mb-1 text-xs text-muted-foreground"
                                         >
-                                            Verified Hash
+                                            {{ $t('Verified Hash') }}
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <code
@@ -916,7 +924,7 @@ const safeTimestampAuthority = computed(
                                         <div
                                             class="mb-1 text-xs text-muted-foreground"
                                         >
-                                            Expected Hash
+                                            {{ $t('Expected Hash') }}
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <code
@@ -950,8 +958,8 @@ const safeTimestampAuthority = computed(
                                             {{
                                                 safeVerifiedHash ===
                                                 safeExpectedHash
-                                                    ? 'Match'
-                                                    : 'Mismatch'
+                                                    ? $t('Match')
+                                                    : $t('Mismatch')
                                             }}
                                         </Badge>
                                         <span
@@ -960,8 +968,12 @@ const safeTimestampAuthority = computed(
                                             {{
                                                 safeVerifiedHash ===
                                                 safeExpectedHash
-                                                    ? 'Document hash matches expected value'
-                                                    : 'Document hash does not match'
+                                                    ? $t(
+                                                          'Document hash matches expected value',
+                                                      )
+                                                    : $t(
+                                                          'Document hash does not match',
+                                                      )
                                             }}
                                         </span>
                                     </div>
@@ -970,12 +982,12 @@ const safeTimestampAuthority = computed(
 
                             <!-- Timestamp Authority -->
                             <div
-                                v-if="safeTimestampAuthority !== 'N/A'"
+                                v-if="verification.timestamp_authority_used"
                                 class="space-y-2"
                             >
                                 <Separator />
                                 <div class="text-sm font-medium">
-                                    Timestamp Authority
+                                    {{ $t('Timestamp Authority') }}
                                 </div>
                                 <div class="text-sm">
                                     {{ safeTimestampAuthority }}
@@ -986,7 +998,7 @@ const safeTimestampAuthority = computed(
                             <div v-if="safeCertificateChain" class="space-y-2">
                                 <Separator />
                                 <div class="text-sm font-medium">
-                                    Certificate Chain
+                                    {{ $t('Certificate Chain') }}
                                 </div>
                                 <pre
                                     class="max-h-32 overflow-auto rounded bg-muted p-2 text-xs"
@@ -1000,9 +1012,15 @@ const safeTimestampAuthority = computed(
                 <TabsContent value="raw" class="space-y-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Raw Verification Data</CardTitle>
+                            <CardTitle>{{
+                                $t('Raw Verification Data')
+                            }}</CardTitle>
                             <CardDescription>
-                                Complete verification details in JSON format
+                                {{
+                                    $t(
+                                        'Complete verification details in JSON format',
+                                    )
+                                }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -1042,7 +1060,7 @@ const safeTimestampAuthority = computed(
                     <Button variant="outline" as-child class="w-full sm:w-auto">
                         <Link :href="verificationRoutes.index.url()">
                             <History class="mr-2 h-4 w-4" />
-                            Back to History
+                            {{ $t('Back to History') }}
                         </Link>
                     </Button>
                     <div
@@ -1061,7 +1079,7 @@ const safeTimestampAuthority = computed(
                                 "
                             >
                                 <Eye class="mr-2 h-4 w-4" />
-                                View Signature
+                                {{ $t('View Signature') }}
                             </Link>
                         </Button>
                         <Button as-child class="w-full sm:w-auto">
@@ -1076,7 +1094,7 @@ const safeTimestampAuthority = computed(
                                 "
                             >
                                 <ShieldCheck class="mr-2 h-4 w-4" />
-                                Verify Again
+                                {{ $t('Verify Again') }}
                             </Link>
                         </Button>
                     </div>
