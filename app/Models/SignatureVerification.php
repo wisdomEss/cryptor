@@ -44,7 +44,8 @@ class SignatureVerification extends Model
     // Relations
     public function signature()
     {
-        return $this->belongsTo(Signature::class);
+        // Une signature supprimée garde son journal : l'historique et le rejeu d'un token la retrouvent.
+        return $this->belongsTo(Signature::class)->withTrashed();
     }
 
     public function verifier()

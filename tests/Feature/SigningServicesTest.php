@@ -230,15 +230,22 @@ class SigningServicesTest extends TestCase
         $signature = $this->sign($user, KeyPair::factory()->for($user)->create());
         $document = $signature->file->getRawOriginal('file_path');
         $p7s = $signature->signature_file_path;
+        $journal = $signature->verifications()->count();
 
-        $this->manager()->delete($signature);
+        $this->manager()->delete($signature, $user, new ClientContext('10.0.0.3', 'Agent3'));
 
-        $this->assertModelMissing($signature);
-        // FileSigned est en suppression logique : la ligne reste, le fichier disparaît du disque.
+        // Signature et document en suppression logique : les lignes restent, les fichiers disparaissent.
+        $this->assertSoftDeleted($signature);
         $this->assertSoftDeleted($signature->file);
         Storage::disk('local')->assertMissing($document);
         Storage::disk('local')->assertMissing($p7s);
-        $this->assertSame(0, SignatureVerification::count());
+
+        // Le journal est conservé (il était effacé avec la signature) et la suppression y est inscrite.
+        $this->assertSame($journal + 1, SignatureVerification::where('signature_id', $signature->id)->count());
+        $entry = SignatureVerification::where('signature_id', $signature->id)->latest('id')->first();
+        $this->assertSame('deletion', $entry->verification_details['action']);
+        $this->assertSame($user->id, $entry->verifier_id);
+        $this->assertSame('10.0.0.3', $entry->verifier_ip);
     }
 
     public function test_deleting_one_of_several_signatures_keeps_the_document(): void
@@ -249,7 +256,7 @@ class SigningServicesTest extends TestCase
         $second = Signature::factory()->create(['file_id' => $file->id, 'signer_id' => $user->id]);
         $file->forceFill(['signatures_count' => 2])->save();
 
-        $this->manager()->delete($second);
+        $this->manager()->delete($second, $user, new ClientContext('10.0.0.3', 'Agent3'));
 
         $this->assertModelExists($file->fresh());
         $this->assertSame(1, $file->fresh()->signatures_count);
@@ -267,7 +274,7 @@ class SigningServicesTest extends TestCase
         Signature::deleting(fn () => throw new QueryException('mysql', 'delete ...', [], new \Exception('boom')));
 
         try {
-            $this->manager()->delete($signature);
+            $this->manager()->delete($signature, $user, new ClientContext('10.0.0.3', 'Agent3'));
             $this->fail('Une exception était attendue.');
         } catch (QueryException) {
             // attendu
@@ -276,6 +283,6 @@ class SigningServicesTest extends TestCase
         // Les fichiers ne sont effacés qu'après validation de la transaction.
         Storage::disk('local')->assertExists($document);
         Storage::disk('local')->assertExists($p7s);
-        $this->assertModelExists($signature);
+        $this->assertNotSoftDeleted($signature);
     }
 }

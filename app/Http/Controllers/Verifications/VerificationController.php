@@ -161,10 +161,11 @@ class VerificationController extends Controller
             $file = $request->file('file');
             $signatureFile = $request->file('signature_file');
 
-            $fileSigned = $this->verifier->findSignedFile(hash_file('sha256', $file->getRealPath()));
+            // Document connu ? Avec un fichier de signature, c'est celle-là qui doit être reconnue.
+            $signature = $this->verifier->findSignature(hash_file('sha256', $file->getRealPath()), $signatureFile);
 
-            $result = $fileSigned
-                ? $this->verifyInternal($fileSigned, $file, $signatureFile, $request, $startTime)
+            $result = $signature
+                ? $this->verifyInternal($signature, $file, $signatureFile, $request, $startTime)
                 : $this->verifyExternal($file, $signatureFile, $request, $startTime);
 
             DB::commit();
@@ -189,16 +190,14 @@ class VerificationController extends Controller
         }
     }
 
-    private function verifyInternal($fileSigned, $file, $signatureFile, Request $request, float $startTime): array
+    private function verifyInternal($signature, $file, $signatureFile, Request $request, float $startTime): array
     {
         $r = $this->verifier->verifyInternal(
-            $fileSigned, $file, $signatureFile, $request, $startTime,
+            $signature, $file, $signatureFile, $request, $startTime,
             verifierId: auth()->id(),
             isPublic: ! auth()->check(),
             withToken: (bool) $request->include_details,
         );
-
-        $signature = $r['signature'];
 
         return [
             'success' => $r['success'],
@@ -213,6 +212,7 @@ class VerificationController extends Controller
                 'signed_at' => $signature->signed_at->toIso8601String(),
                 'algorithm' => $signature->algorithm_used,
                 'fingerprint' => KeyFingerprint::short($signature->keyPair->public_key ?? ''),
+                'signatures_found' => $r['signatures_found'],
             ],
             'id' => $r['verification']->id,
             'token' => $r['verification']->verification_token,

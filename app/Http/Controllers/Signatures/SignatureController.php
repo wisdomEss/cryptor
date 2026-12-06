@@ -224,11 +224,11 @@ class SignatureController extends Controller
     }
 
     /** Supprime une signature et, si c'est la dernière sur le document, le document associé. */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $signature = $this->ownedSignature($id, 'delete');
 
-        return $this->act('delete', $id, fn () => $this->signatures->delete($signature),
+        return $this->act('delete', $id, fn () => $this->signatures->delete($signature, $request->user(), ClientContext::from($request)),
             redirect()->route('signatures.index'), __('Signature deleted successfully.'));
     }
 

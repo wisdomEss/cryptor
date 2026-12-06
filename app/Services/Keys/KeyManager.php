@@ -179,7 +179,7 @@ class KeyManager
 
     /**
      * Seule une clé qui n'a jamais signé et n'est pas révoquée peut être supprimée.
-     * - Une clé qui a signé : la supprimer effaçait en cascade toutes ses signatures (et leur
+     * - Une clé qui a signé (même une signature supprimée depuis) : la supprimer effaçait en cascade toutes ses signatures (et leur
      *   historique), qui ne pouvaient plus être vérifiées. Il faut la révoquer.
      * - Une clé révoquée : la supprimer retirait son certificat de la liste de révocation
      *   publique ; une signature fabriquée avec une clé compromise redevenait « valide ».
@@ -190,7 +190,7 @@ class KeyManager
             throw new UserFacingException('A revoked key cannot be deleted: its revocation must remain published.');
         }
 
-        if ($key->signatures()->exists()) {
+        if ($key->signatures()->withTrashed()->exists()) {
             throw new UserFacingException('This key has signed documents: revoke it instead of deleting it, so that its signatures can still be verified.');
         }
 

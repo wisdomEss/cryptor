@@ -385,7 +385,6 @@
     "No revoked certificate matches this serial number.": "Aucun certificat révoqué ne correspond à ce numéro de série.",
     "No revoked keys": "Aucune clé révoquée",
     "No signature could be confirmed for this document.": "Aucune signature n'a pu être confirmée pour ce document.",
-    "No signature found for this document.": "Aucune signature trouvée pour ce document.",
     "No signature found for this token.": "Aucune signature ne correspond à ce jeton.",
     "No signatures found": "Aucune signature",
     "No verifications found": "Aucune vérification",
@@ -732,5 +731,8 @@
     "or you can": "ou vous pouvez",
     "or, enter the code manually": "ou saisissez le code manuellement",
     "revocation list": "liste de révocation",
-    "unknown": "inconnu"
+    "unknown": "inconnu",
+    "This document has been signed :count times. The most recent valid signature is shown: attach a signature file (.p7s) to verify that specific signature.": "Ce document a été signé :count fois. La signature valide la plus récente est affichée : joignez un fichier de signature (.p7s) pour vérifier cette signature précise.",
+    "This signature has been deleted by its signer: it can no longer be confirmed by this platform.": "Cette signature a été supprimée par son signataire : cette plateforme ne peut plus la confirmer.",
+    "Deleted": "Supprimée"
 }

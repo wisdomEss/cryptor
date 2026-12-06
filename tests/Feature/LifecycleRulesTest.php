@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\KeyPair;
 use App\Models\Signature;
+use App\Models\SignatureVerification;
 use App\Models\User;
 use App\Services\Crypto\CertificateAuthority;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -215,5 +216,101 @@ class LifecycleRulesTest extends TestCase
             ->assertSessionHas('success');
         $this->assertTrue($other->fresh()->is_default);
         $this->assertFalse($default->fresh()->is_default);
+    }
+
+    private function p7s(Signature $signature): string
+    {
+        return $this->actingAs($this->user)->get(route('signatures.download', $signature))->streamedContent();
+    }
+
+    public function test_the_same_content_signed_twice_is_judged_on_every_signature(): void
+    {
+        $key = $this->newKey();
+        $first = $this->sign($key, 'contrat H');
+        $second = $this->sign($key, 'contrat H');
+
+        // La première est révoquée : la plus récente encore valide répond, et le nombre est signalé.
+        $this->actingAs($this->user)->post(route('signatures.revoke', $first), ['revocation_reason' => 'erreur']);
+
+        $this->verifyPublicly('contrat H')
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('details.signatures_found', 2);
+
+        // La seconde révoquée aussi : la plus récente répond, révoquée.
+        $this->actingAs($this->user)->post(route('signatures.revoke', $second), ['revocation_reason' => 'erreur']);
+        $this->verifyPublicly('contrat H')->assertJsonPath('details.signature_status', 'revoked');
+    }
+
+    public function test_the_provided_signature_file_is_the_one_verified(): void
+    {
+        // Deux clés : avec la même clé dans la même seconde, OpenSSL produit un .p7s identique.
+        $first = $this->sign($this->newKey('A'), 'contrat I');
+        $second = $this->sign($this->newKey('B'), 'contrat I');
+        $firstP7s = $this->p7s($first);
+        $secondP7s = $this->p7s($second);
+        $this->actingAs($this->user)->post(route('signatures.revoke', $first), ['revocation_reason' => 'erreur']);
+
+        // Avant : le .p7s fourni était ignoré, la dernière signature enregistrée répondait à sa place.
+        $this->verifyPublicly('contrat I', $firstP7s)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('details.signature_status', 'revoked');
+
+        $token = $this->verifyPublicly('contrat I', $secondP7s)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('details.signature_status', 'valid')
+            ->json('token');
+
+        $this->assertSame($second->id, SignatureVerification::where('verification_token', $token)->value('signature_id'));
+    }
+
+    public function test_a_signature_file_from_another_document_is_not_mistaken_for_a_stored_one(): void
+    {
+        $key = $this->newKey();
+        $this->sign($key, 'contrat J');
+        $other = $this->p7s($this->sign($key, 'autre document'));
+
+        // Contenu connu, mais le .p7s n'est pas l'une de ses signatures : vérifié tel quel, il échoue.
+        $this->verifyPublicly('contrat J', $other)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('details.signature_valid', false);
+    }
+
+    public function test_deleting_a_signature_keeps_its_audit_trail(): void
+    {
+        $signature = $this->sign($this->newKey(), 'contrat K');
+        $token = $this->verifyPublicly('contrat K')->assertJsonPath('success', true)->json('token');
+        $journal = SignatureVerification::where('signature_id', $signature->id)->count();
+
+        $this->actingAs($this->user)->delete(route('signatures.destroy', $signature))->assertRedirect();
+
+        // Avant : le journal de la signature était effacé avec elle.
+        $this->assertSoftDeleted($signature);
+        $this->assertSame($journal + 1, SignatureVerification::where('signature_id', $signature->id)->count());
+
+        // L'historique du signataire montre toujours ces vérifications.
+        $this->actingAs($this->user)->get(route('verifications.index'))
+            ->assertInertia(fn ($page) => $page->where('pagination.total', $journal + 1));
+
+        // Le lien partagé dit que la signature a été supprimée, au lieu de « jeton inconnu ».
+        auth()->logout();
+        $this->postJson(route('api.public.verify'), ['token' => $token])
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('details.signature_status', 'deleted')
+            ->assertJsonPath('message', 'This signature has been deleted by its signer: it can no longer be confirmed by this platform.');
+
+        // Le document n'est plus connu : sans .p7s, il est inconnu.
+        $this->verifyPublicly('contrat K')->assertStatus(422);
+    }
+
+    public function test_a_key_whose_signature_was_deleted_still_cannot_be_deleted(): void
+    {
+        $this->newKey('par défaut');
+        $key = $this->newKey('utilisée');
+        $signature = $this->sign($key, 'contrat L');
+        $this->actingAs($this->user)->delete(route('signatures.destroy', $signature));
+
+        $this->actingAs($this->user)->delete(route('keys.destroy', $key))
+            ->assertSessionHas('error');
+        $this->assertTrue(KeyPair::whereKey($key->id)->exists());
     }
 }

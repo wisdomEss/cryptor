@@ -127,7 +127,7 @@ export function verificationTypeLabel(type: string): string {
 }
 
 /**
- * Libellé de l'état d'une signature vérifiée : « Révoquée » (signature ou clé révoquée) ou « Expirée » quand le serveur
+ * Libellé de l'état d'une signature vérifiée : « Révoquée » (signature ou clé révoquée), « Expirée » ou « Supprimée » quand le serveur
  * l'indique (`signature_status`), sinon « Valide » / « Invalide ».
  */
 export function signatureStatusLabel(valid: boolean, status?: string): string {
@@ -137,6 +137,10 @@ export function signatureStatusLabel(valid: boolean, status?: string): string {
 
     if (status === 'expired') {
         return t('Expired');
+    }
+
+    if (status === 'deleted') {
+        return t('Deleted');
     }
 
     return valid ? t('Valid') : t('Invalid');

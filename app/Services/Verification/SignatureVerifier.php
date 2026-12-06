@@ -3,7 +3,6 @@
 namespace App\Services\Verification;
 
 use App\Exceptions\UserFacingException;
-use App\Models\FileSigned;
 use App\Models\Signature;
 use App\Models\SignatureVerification;
 use App\Services\Crypto\CertificateAuthority;
@@ -38,8 +37,8 @@ class SignatureVerifier
         'revoked' => 'This signature has been revoked by its signer: it must no longer be trusted.',
         'key_revoked' => 'The key that made this signature has been revoked: it must no longer be trusted.',
         'expired' => 'This signature has expired: it is no longer valid.',
+        'deleted' => 'This signature has been deleted by its signer: it can no longer be confirmed by this platform.',
         'failed' => 'Verification failed.',
-        'no_signature' => 'No signature found for this document.',
         'unknown_document' => 'This document is not recognised: it was not signed on this platform, or it has been modified since it was signed. To verify an external signature, attach its signature file (.p7s).',
         'invalid_format' => 'Invalid signature format.',
         'no_public_key' => 'No public key found in the signature.',
@@ -102,6 +101,7 @@ class SignatureVerifier
             $status === 'revoked' => 'revoked',
             $status === 'key_revoked' => 'key_revoked',
             $status === 'expired' => 'expired',
+            $status === 'deleted' => 'deleted',
             $success => 'authentic',
             ! $documentIntegrity && ! $signatureValid => 'modified_and_invalid',
             ! $documentIntegrity => 'modified',
@@ -113,7 +113,8 @@ class SignatureVerifier
     /**
      * État de la signature indépendant de la cryptographie : `revoked` (révoquée par le
      * signataire), `key_revoked` (clé révoquée : compromise peut-être, on ne sait pas depuis
-     * quand), `expired` (durée de validité choisie à la signature dépassée) ou `valid`.
+     * quand), `expired` (durée de validité choisie à la signature dépassée), `deleted`
+     * (supprimée par le signataire : seul le rejeu d'un ancien token la retrouve) ou `valid`.
      * Une signature mathématiquement correcte mais dans l'un de ces états n'est **pas** valide.
      *
      * Une clé simplement désactivée ou arrivée à expiration n'invalide pas les signatures
@@ -133,22 +134,112 @@ class SignatureVerifier
             return 'expired';
         }
 
+        if ($signature->trashed()) {
+            return 'deleted';
+        }
+
         return 'valid';
     }
 
-    /** Retrouve un document déjà signé dans le système à partir de son empreinte SHA-256. */
-    public function findSignedFile(string $sha256): ?FileSigned
+    /** Signatures en cours d'un contenu (empreinte SHA-256), la plus récente d'abord. */
+    private function signaturesOf(string $sha256)
     {
-        return FileSigned::where('file_hash', $sha256)->first();
+        return Signature::query()
+            ->whereHas('file', fn ($q) => $q->withoutTrashed()->where('file_hash', $sha256))
+            ->with(['keyPair', 'signer', 'file'])
+            ->latest('signed_at')
+            ->latest('id');
     }
 
     /**
-     * Vérifie un document connu du système et journalise la vérification.
+     * Signature à vérifier pour un document reçu, ou null s'il faut passer par la
+     * vérification externe.
      *
-     * @return array{verification: SignatureVerification, signature: Signature, success: bool, document_integrity: bool, signature_valid: bool, signature_status: string, key_valid: bool, certificate_trust: string, timestamp: array}
+     * - Avec un fichier de signature : c'est **cette** signature-là qui est vérifiée. On la
+     *   cherche parmi celles enregistrées pour ce contenu ; si elle n'en fait pas partie
+     *   (signée ailleurs, ou supprimée), elle est vérifiée comme signature externe. Avant,
+     *   le fichier fourni était ignoré et c'était la dernière signature enregistrée qui
+     *   répondait à sa place.
+     * - Sans fichier de signature : le même contenu peut avoir été signé plusieurs fois
+     *   (par plusieurs personnes, ou par la même). Toutes sont examinées, pas seulement
+     *   celles du premier document trouvé ; on retient la plus récente encore valide, sinon
+     *   la plus récente (et son état : révoquée, expirée...).
+     */
+    public function findSignature(string $sha256, ?UploadedFile $signatureFile = null): ?Signature
+    {
+        if ($signatureFile) {
+            $provided = $this->signatureBytes((string) file_get_contents($signatureFile->getRealPath()), stored: false);
+
+            if ($provided === null) {
+                return null;
+            }
+
+            foreach ($this->signaturesOf($sha256)->lazy(50) as $candidate) {
+                $stored = $this->signatureBytes((string) $candidate->signature_value, stored: true);
+
+                if ($stored !== null && hash_equals($stored, $provided)) {
+                    return $candidate;
+                }
+            }
+
+            return null;
+        }
+
+        $latest = null;
+
+        foreach ($this->signaturesOf($sha256)->lazy(50) as $candidate) {
+            $latest ??= $candidate;
+
+            if ($this->signatureStatus($candidate) === 'valid') {
+                return $candidate;
+            }
+        }
+
+        return $latest;
+    }
+
+    /** Nombre de signatures en cours pour ce contenu (affiché quand il y en a plusieurs). */
+    public function countSignatures(string $sha256): int
+    {
+        return $this->signaturesOf($sha256)->count();
+    }
+
+    /**
+     * Octets d'une signature, pour comparer un fichier fourni à une signature enregistrée :
+     * CMS en DER (le PEM est converti), signature brute pour les anciens formats.
+     * Enregistrée : JSON {signature: base64} ou base64 brut. Fournie : JSON ou binaire brut.
+     */
+    private function signatureBytes(string $value, bool $stored): ?string
+    {
+        try {
+            if ($this->cms->looksLikeCms($value)) {
+                return str_contains($value, '-----BEGIN') ? $this->cms->pemToDer($value) : $value;
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $json = json_decode($value, true);
+
+        if (is_array($json) && isset($json['signature'])) {
+            return base64_decode((string) $json['signature'], true) ?: null;
+        }
+
+        if ($stored) {
+            return base64_decode(trim($value), true) ?: null;
+        }
+
+        return $value !== '' ? $value : null;
+    }
+
+    /**
+     * Vérifie un document connu du système (signature choisie par findSignature) et
+     * journalise la vérification.
+     *
+     * @return array{verification: SignatureVerification, signature: Signature, success: bool, document_integrity: bool, signature_valid: bool, signature_status: string, key_valid: bool, certificate_trust: string, timestamp: array, signatures_found: int}
      */
     public function verifyInternal(
-        FileSigned $fileSigned,
+        Signature $signature,
         UploadedFile $file,
         ?UploadedFile $signatureFile,
         Request $request,
@@ -157,16 +248,8 @@ class SignatureVerifier
         bool $isPublic,
         bool $withToken,
     ): array {
-        $signature = $fileSigned->signatures()
-            ->with(['keyPair', 'signer'])
-            ->latest()
-            ->first();
+        $fileSigned = $signature->file;
 
-        if (! $signature) {
-            throw new UserFacingException($this->text('no_signature'));
-        }
-
-        $signature->setRelation('file', $fileSigned);
         $status = $this->signatureStatus($signature);
 
         $currentHash = hash_file('sha256', $file->getRealPath());
@@ -219,6 +302,7 @@ class SignatureVerifier
             'key_valid' => $keyValid,
             'certificate_trust' => $certificateTrust,
             'timestamp' => $timestamp,
+            'signatures_found' => $this->countSignatures($fileSigned->file_hash),
         ];
     }
 

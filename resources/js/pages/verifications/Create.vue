@@ -98,6 +98,7 @@ const verificationResult = ref<null | {
         algorithm: string;
         fingerprint: string;
         certificate_info?: any;
+        signatures_found?: number;
     };
     verification_id?: number;
     token?: string;
@@ -800,6 +801,25 @@ const formatDate = (date: string) => {
                                 </Button>
                             </div>
                         </div>
+
+                        <p
+                            v-if="
+                                (verificationResult.details.signatures_found ??
+                                    0) > 1
+                            "
+                            class="mt-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground"
+                        >
+                            {{
+                                $t(
+                                    'This document has been signed :count times. The most recent valid signature is shown: attach a signature file (.p7s) to verify that specific signature.',
+                                    {
+                                        count:
+                                            verificationResult.details
+                                                .signatures_found ?? 0,
+                                    },
+                                )
+                            }}
+                        </p>
 
                         <!-- Public Verification Link -->
                         <div

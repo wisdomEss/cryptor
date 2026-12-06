@@ -195,11 +195,11 @@ class PublicSignaturesController extends Controller
             $file = $request->file('file');
             $signatureFile = $request->file('signature_file');
 
-            // Le document existe-t-il dans notre système ?
-            $fileSigned = $this->verifier->findSignedFile(hash_file('sha256', $file->getRealPath()));
+            // Document connu ? Avec un fichier de signature, c'est celle-là qui doit être reconnue.
+            $signature = $this->verifier->findSignature(hash_file('sha256', $file->getRealPath()), $signatureFile);
 
-            $result = $fileSigned
-                ? $this->verifyInternalDocument($fileSigned, $file, $signatureFile, $request, $startTime)
+            $result = $signature
+                ? $this->verifyInternalDocument($signature, $file, $signatureFile, $request, $startTime)
                 : $this->verifyExternalDocument($file, $signatureFile, $request, $startTime);
 
             return response()->json($result);
@@ -230,16 +230,14 @@ class PublicSignaturesController extends Controller
         }
     }
 
-    private function verifyInternalDocument($fileSigned, $file, $signatureFile, Request $request, float $startTime): array
+    private function verifyInternalDocument($signature, $file, $signatureFile, Request $request, float $startTime): array
     {
         $r = $this->verifier->verifyInternal(
-            $fileSigned, $file, $signatureFile, $request, $startTime,
+            $signature, $file, $signatureFile, $request, $startTime,
             verifierId: null,
             isPublic: true,
             withToken: true,
         );
-
-        $signature = $r['signature'];
 
         return [
             'success' => $r['success'],
@@ -254,7 +252,8 @@ class PublicSignaturesController extends Controller
                 'signed_at' => $signature->signed_at?->toIso8601String(),
                 'algorithm' => $signature->algorithm_used,
                 'fingerprint' => KeyFingerprint::short($signature->keyPair->public_key ?? ''),
-                'file_name' => $fileSigned->original_file_name,
+                'file_name' => $signature->file?->original_file_name,
+                'signatures_found' => $r['signatures_found'],
             ],
             'verification_id' => $r['verification']->id,
             'token' => $r['verification']->verification_token,

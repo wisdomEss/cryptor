@@ -84,7 +84,9 @@ class SignatureTest extends TestCase
         $response = $this->actingAs($user)->delete(route('signatures.destroy', $signature->id));
 
         $response->assertRedirect(route('signatures.index'));
-        $this->assertDatabaseMissing('signatures', ['id' => $signature->id]);
+        // Suppression logique : la signature disparaît des listes, son journal reste.
+        $this->assertSoftDeleted($signature);
+        $this->actingAs($user)->get(route('signatures.show', $signature->id))->assertNotFound();
     }
 
     public function test_signing_produces_a_standard_cms_and_a_der_p7s_file()

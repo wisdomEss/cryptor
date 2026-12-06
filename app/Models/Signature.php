@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Signature extends Model
 {
-    use HasFactory;
+    // Suppression logique : la ligne et le journal de ses vérifications restent, seul le
+    // fichier .p7s est effacé du disque (SignatureManager::delete).
+    use HasFactory, SoftDeletes;
 
     protected $table = 'signatures';
 
@@ -47,7 +50,8 @@ class Signature extends Model
     // Relations
     public function file()
     {
-        return $this->belongsTo(FileSigned::class, 'file_id');
+        // Document supprimé (logiquement) avec sa dernière signature : son nom reste lisible dans l'historique.
+        return $this->belongsTo(FileSigned::class, 'file_id')->withTrashed();
     }
 
     public function keyPair()

@@ -67,11 +67,13 @@ class SignatureManager
     }
 
     /**
-     * Supprime la signature et, si c'était la dernière sur le document, le document lui-même.
-     * Les fichiers sont effacés APRÈS la validation de la transaction : si elle échoue,
-     * rien n'a été détruit.
+     * Supprime la signature (logiquement) et, si c'était la dernière sur le document, le
+     * document lui-même. Le journal de ses vérifications est conservé : il était effacé avec
+     * elle, ce qui faisait disparaître la trace de tout ce qui s'était passé. La suppression
+     * y est elle-même inscrite. Les fichiers sont effacés APRÈS la validation de la
+     * transaction : si elle échoue, rien n'a été détruit.
      */
-    public function delete(Signature $signature): void
+    public function delete(Signature $signature, User $by, ClientContext $client): void
     {
         // Supprimer une signature révoquée effacerait sa révocation : son fichier .p7s
         // redeviendrait « valide » pour quiconque le vérifie avec le document.
@@ -81,14 +83,21 @@ class SignatureManager
 
         $filesToRemove = [];
 
-        DB::transaction(function () use ($signature, &$filesToRemove) {
+        DB::transaction(function () use ($signature, $by, $client, &$filesToRemove) {
             $file = $signature->file;
 
             if ($signature->signature_file_path) {
                 $filesToRemove[] = $signature->signature_file_path;
             }
 
-            $signature->verifications()->delete();
+            if ($file) {
+                $this->journal($signature, $by, $client, false, [
+                    'action' => 'deletion',
+                    'deleted_by' => $by->name,
+                    'deleted_at' => now()->toIso8601String(),
+                ]);
+            }
+
             $signature->delete();
 
             if ($file && $file->signatures()->count() === 0) {

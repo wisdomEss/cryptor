@@ -49,6 +49,7 @@ const verificationResult = ref<null | {
         timestamp?: { status: string; time: string | null };
         certificate_info?: any;
         warning?: string;
+        signatures_found?: number;
     };
     verification_id?: number;
     token?: string;
@@ -627,6 +628,30 @@ const getStatusBadge = (valid: boolean) => {
                         >
                             <AlertCircle class="h-4 w-4" />
                             {{ verificationResult.details.warning }}
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="
+                            (verificationResult.details.signatures_found ?? 0) >
+                            1
+                        "
+                        class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-950/20"
+                    >
+                        <div
+                            class="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300"
+                        >
+                            <Info class="h-4 w-4 shrink-0" />
+                            {{
+                                $t(
+                                    'This document has been signed :count times. The most recent valid signature is shown: attach a signature file (.p7s) to verify that specific signature.',
+                                    {
+                                        count:
+                                            verificationResult.details
+                                                .signatures_found ?? 0,
+                                    },
+                                )
+                            }}
                         </div>
                     </div>
 
