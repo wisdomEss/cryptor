@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import {
-    BookOpen,
     LayoutGrid,
     KeyRound,
     Upload,
@@ -107,11 +106,6 @@ const footerNavItems: NavItem[] = [
         title: 'Contact Us',
         href: 'mailto:ewisdommoukpe@gmail.com',
         icon: MessageCircle,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
     },
 ];
 </script>
