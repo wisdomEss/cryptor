@@ -41,7 +41,10 @@ class KeyManager
         );
 
         return DB::transaction(function () use ($user, $data, $client, $pair, $certificate) {
-            $setDefault = (bool) ($data['set_as_default'] ?? false);
+            // Une clé utilisable sans clé par défaut existante (première clé, par exemple) le
+            // devient : sinon la page de signature ne présélectionnait rien.
+            $setDefault = (bool) ($data['set_as_default'] ?? false)
+                || ! KeyPair::where('user_id', $user->id)->where('is_default', true)->exists();
 
             if ($setDefault) {
                 $this->clearDefault($user->id);

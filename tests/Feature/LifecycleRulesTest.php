@@ -430,4 +430,13 @@ class LifecycleRulesTest extends TestCase
         $this->actingAs($this->user)->patch(route('signatures.validate', $expired))
             ->assertSessionHasErrors(['error' => 'This signature has expired: it cannot be validated.']);
     }
+
+    public function test_the_first_key_becomes_the_default_key(): void
+    {
+        $first = $this->newKey('première');
+        $second = $this->newKey('seconde');
+
+        $this->assertTrue($first->is_default);
+        $this->assertFalse($second->is_default);
+    }
 }
