@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 import { t } from '@/lib/i18n';
 import { dashboard, login, register } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
@@ -144,6 +145,7 @@ const features = computed(() => [
 
                 <div class="flex items-center gap-2">
                     <LanguageSwitcher />
+                    <ThemeSwitcher />
                     <button @click="toggleMenu" class="md:hidden">
                         <Menu v-if="!isMenuOpen" class="h-6 w-6" />
                         <X v-else class="h-6 w-6" />

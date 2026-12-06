@@ -233,18 +233,22 @@ const chartColors = [
                             {{ formatNumber(stats.totalSignatures) }}
                         </div>
                         <div class="mt-1 flex items-center gap-2">
-                            <Badge class="bg-green-100 text-green-800"
+                            <Badge
+                                class="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300"
                                 >+{{
                                     $t(':count valid', {
                                         count: stats.validSignatures,
                                     })
                                 }}</Badge
                             >
-                            <Badge class="bg-yellow-100 text-yellow-800">{{
-                                $t(':count pending', {
-                                    count: stats.pendingSignatures,
-                                })
-                            }}</Badge>
+                            <Badge
+                                class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300"
+                                >{{
+                                    $t(':count pending', {
+                                        count: stats.pendingSignatures,
+                                    })
+                                }}</Badge
+                            >
                         </div>
                         <div
                             class="mt-2 flex items-center gap-1 text-xs text-muted-foreground"
@@ -284,7 +288,7 @@ const chartColors = [
                             </Badge>
                             <Badge
                                 v-if="stats.expiringKeys > 0"
-                                class="bg-yellow-100 text-yellow-800"
+                                class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300"
                             >
                                 {{
                                     $t(':count expiring', {
@@ -317,11 +321,14 @@ const chartColors = [
                             {{ formatNumber(stats.totalVerifications) }}
                         </div>
                         <div class="mt-1 flex items-center gap-2">
-                            <Badge class="bg-green-100 text-green-800">{{
-                                $t(':rate% success', {
-                                    rate: stats.verificationSuccessRate,
-                                })
-                            }}</Badge>
+                            <Badge
+                                class="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300"
+                                >{{
+                                    $t(':rate% success', {
+                                        rate: stats.verificationSuccessRate,
+                                    })
+                                }}</Badge
+                            >
                             <Badge
                                 v-if="stats.publicVerifications > 0"
                                 variant="outline"
@@ -374,8 +381,8 @@ const chartColors = [
                             <Badge
                                 :class="
                                     signatureTrend >= 0
-                                        ? 'bg-green-100 text-green-800'
-                                        : 'bg-red-100 text-red-800'
+                                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                                 "
                             >
                                 <component
@@ -436,8 +443,8 @@ const chartColors = [
                             <Badge
                                 :class="
                                     verificationTrend >= 0
-                                        ? 'bg-green-100 text-green-800'
-                                        : 'bg-red-100 text-red-800'
+                                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                                 "
                             >
                                 <component

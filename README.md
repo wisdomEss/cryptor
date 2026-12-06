@@ -3,7 +3,10 @@
 Application web de **PKI légère** : générer des paires de clés (RSA / ECDSA) avec certificat X.509,
 signer des documents et vérifier des signatures, en interne ou via une page publique.
 
-Stack : Laravel 12 · PHP 8.4 · Fortify (auth + 2FA) · Inertia 2 · Vue 3 · TypeScript · Tailwind 4.
+Interface en **français et en anglais**, thème **clair, sombre ou celui du système**, pour tous les visiteurs
+(connectés ou non).
+
+Stack : Laravel 12 · PHP 8.4 · Fortify (auth + 2FA) · Inertia 2 · Vue 3 · TypeScript · Tailwind 4 · Wayfinder.
 
 ## Prérequis
 
@@ -62,7 +65,13 @@ Tout se règle dans `.env` (copie de `.env.example`).
   `php artisan cryptor:verify-user adresse@exemple.org` (`--all` pour tous les comptes). Pour une instance privée
   sans e-mail : `CRYPTOR_REQUIRE_VERIFIED_EMAIL=false`.
 - **Autorité de certification** : stockée dans `storage/app/private/pki/`. Sauvegardez ce dossier avec `.env`.
-- **Proxy de confiance** : si l'application est derrière un reverse proxy, adaptez `bootstrap/app.php`.
+- **Proxy de confiance** : si l'application est derrière un reverse proxy, renseignez `TRUSTED_PROXIES`
+  (voir la checklist de mise en production).
+- **Langue** : choisie dans l'ordre suivant : choix fait sur ce navigateur (sélecteur de langue, cookie
+  `locale`), langue enregistrée sur le compte, langue du navigateur, puis anglais. Les e-mails partent dans la
+  langue du compte. Langues proposées : `config/cryptor.php` (`locales`).
+- **Contact** : `CRYPTOR_CONTACT_EMAIL` (et `CRYPTOR_CONTACT_LOCATION`, texte libre, facultatif) affiche une
+  section Contact sur la page d'accueil et un lien dans le menu. Vide par défaut : rien n'est affiché.
 
 ### ⚠️ Sauvegardez `APP_KEY` et vos clés
 
@@ -84,6 +93,21 @@ npm run lint                  # ESLint (corrige automatiquement)
 npx vue-tsc --noEmit          # vérification des types
 npm run build                 # build de production
 ```
+
+## Traductions
+
+L'anglais est la langue source : les textes sont écrits en anglais dans le code et servent de clés dans
+`lang/fr.json` (le fichier JSON partagé par Laravel et par l'interface).
+
+- PHP : `__('Key pair generated successfully.')` ;
+- Vue : `$t('My Keys')` dans un template, `t('...')` dans un script (`@/lib/i18n`), avec remplacements
+  (`$t('Signed by :name', { name })`) et pluriels (`$tc(':count key found|:count keys found', total)`) ;
+- dates : `formatDateTime()` (`@/lib/i18n`), qui suit la langue affichée et non celle du navigateur.
+
+Pour ajouter une langue : créez `lang/<code>.json` (et `lang/<code>/` pour les messages de Laravel), puis
+ajoutez-la à `locales` dans `config/cryptor.php`. La suite de tests échoue si un texte de l'interface ou du
+backend n'a pas de traduction française, si du français est écrit en dur dans le front, ou si une couleur
+claire n'a pas de variante pour le thème sombre.
 
 ## Qualité
 
@@ -155,6 +179,7 @@ Dans le `.env` **du serveur** (jamais dans le dépôt) :
 | `SESSION_SECURE_COOKIE` | `true` | cookie de session envoyé uniquement en HTTPS |
 | `DB_CONNECTION` | `mysql` (+ `DB_*`) | testé en CI sur MySQL 8 |
 | `MAIL_*` | un vrai SMTP | **indispensable** : sans lui, aucun nouveau compte ne peut confirmer son adresse |
+| `CRYPTOR_CONTACT_EMAIL` | adresse de contact (facultatif) | affiche la section Contact de la page d'accueil |
 
 Après toute modification du `.env` du serveur : `sudo -u www-data php artisan config:cache`.
 

@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 import { formatDateTime, t } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard, login, register } from '@/routes';
@@ -399,6 +400,7 @@ const getStatusBadge = (valid: boolean) => {
 
                 <div class="flex items-center gap-2">
                     <LanguageSwitcher />
+                    <ThemeSwitcher />
                     <button @click="toggleMenu" class="md:hidden">
                         <Menu v-if="!isMenuOpen" class="h-6 w-6" />
                         <X v-else class="h-6 w-6" />
@@ -467,8 +469,8 @@ const getStatusBadge = (valid: boolean) => {
                                     class="text-xl font-semibold"
                                     :class="
                                         verificationResult.success
-                                            ? 'text-green-700'
-                                            : 'text-red-700'
+                                            ? 'text-green-700 dark:text-green-400'
+                                            : 'text-red-700 dark:text-red-400'
                                     "
                                 >
                                     {{
@@ -808,7 +810,7 @@ const getStatusBadge = (valid: boolean) => {
                             </div>
                             <p
                                 v-if="tokenError"
-                                class="mt-2 text-sm text-red-600"
+                                class="mt-2 text-sm text-red-600 dark:text-red-400"
                             >
                                 {{ tokenError }}
                             </p>

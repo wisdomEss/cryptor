@@ -9,6 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class HandleAppearance
 {
+    public const VALUES = ['light', 'dark', 'system'];
+
     /**
      * Handle an incoming request.
      *
@@ -16,7 +18,11 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        View::share('appearance', $request->cookie('appearance') ?? 'system');
+        // Le cookie est écrit par le navigateur, donc modifiable : seule une valeur connue
+        // est recopiée dans le script en ligne de app.blade.php.
+        $appearance = $request->cookie('appearance');
+
+        View::share('appearance', in_array($appearance, self::VALUES, true) ? $appearance : 'system');
 
         return $next($request);
     }

@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 import { home } from '@/routes';
 
 defineProps<{
@@ -16,6 +17,7 @@ defineProps<{
     >
         <div class="absolute top-4 right-4 flex items-center gap-1">
             <LanguageSwitcher />
+            <ThemeSwitcher />
         </div>
         <div class="w-full max-w-sm">
             <div class="flex flex-col gap-8">
