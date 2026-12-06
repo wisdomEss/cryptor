@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
 
 export interface PaginationMeta {
     current_page: number;
@@ -60,7 +61,11 @@ const range = computed(() => {
     const first = (meta.current_page - 1) * meta.per_page + 1;
     const last = Math.min(meta.current_page * meta.per_page, meta.total);
 
-    return `${first}–${last} of ${meta.total}`;
+    return t(':first–:last of :total', {
+        first,
+        last,
+        total: meta.total,
+    });
 });
 </script>
 
@@ -71,7 +76,7 @@ const range = computed(() => {
     >
         <p class="text-sm text-muted-foreground">{{ range }}</p>
 
-        <nav class="flex items-center gap-1" aria-label="Pagination">
+        <nav class="flex items-center gap-1" :aria-label="$t('Pagination')">
             <Button
                 v-if="pagination.current_page > 1"
                 variant="outline"
@@ -81,7 +86,7 @@ const range = computed(() => {
                 <Link
                     :href="hrefFor(pagination.current_page - 1)"
                     preserve-scroll
-                    aria-label="Previous page"
+                    :aria-label="$t('Previous page')"
                 >
                     <ChevronLeft class="h-4 w-4" />
                 </Link>
@@ -146,7 +151,7 @@ const range = computed(() => {
                 <Link
                     :href="hrefFor(pagination.current_page + 1)"
                     preserve-scroll
-                    aria-label="Next page"
+                    :aria-label="$t('Next page')"
                 >
                     <ChevronRight class="h-4 w-4" />
                 </Link>

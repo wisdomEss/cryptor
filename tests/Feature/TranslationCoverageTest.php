@@ -53,6 +53,39 @@ class TranslationCoverageTest extends TestCase
         $this->assertSame([], $missing, "Textes sans traduction dans lang/fr.json :\n".implode("\n", $missing));
     }
 
+    /**
+     * Clés littérales de t('...') et $t('...') dans le front (hors fichiers générés par Wayfinder).
+     *
+     * @return list<string>
+     */
+    private function frontendStrings(): array
+    {
+        $strings = [];
+
+        foreach (File::allFiles(resource_path('js')) as $file) {
+            $path = str_replace('\\', '/', $file->getRelativePathname());
+            if (preg_match('#^(routes|actions|wayfinder)/#', $path) || ! preg_match('/\.(vue|ts)$/', $path)) {
+                continue;
+            }
+
+            preg_match_all('/(?<![\w.])\$?t\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)")/', $file->getContents(), $m);
+
+            foreach ($m[1] as $i => $single) {
+                $strings[] = stripslashes($single !== '' ? $single : $m[2][$i]);
+            }
+        }
+
+        return array_values(array_unique(array_filter($strings, fn ($s) => $s !== '')));
+    }
+
+    public function test_every_interface_text_has_a_french_translation(): void
+    {
+        $french = $this->french();
+        $missing = array_values(array_filter($this->frontendStrings(), fn ($s) => ! isset($french[$s])));
+
+        $this->assertSame([], $missing, "Textes de l'interface sans traduction dans lang/fr.json :\n".implode("\n", $missing));
+    }
+
     public function test_the_scan_finds_the_messages(): void
     {
         // Garde-fou du test lui-même : si l'expression régulière ne trouvait plus rien,
@@ -63,6 +96,11 @@ class TranslationCoverageTest extends TestCase
         $this->assertContains('Cannot delete default key. Set another key as default first.', $strings);
         $this->assertContains('The key cannot be valid beyond its certificate (:date).', $strings);
         $this->assertContains('The document is authentic and the signature is valid.', $strings);
+
+        $interface = $this->frontendStrings();
+        $this->assertContains('Log in to your account', $interface);
+        $this->assertContains("Don't have an account?", $interface);
+        $this->assertContains(':first–:last of :total', $interface);
     }
 
     public function test_french_file_has_no_empty_translation(): void

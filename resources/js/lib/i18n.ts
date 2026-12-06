@@ -35,7 +35,8 @@ export async function setLocale(code: string): Promise<void> {
 
 /**
  * Traduit un texte source anglais. Remplacements à la manière de Laravel :
- * t('Hello :name', { name: 'Ada' }) ; `:Name` met une majuscule, `:NAME` met tout en majuscules.
+ * t(':first–:last of :total', { first: 1, last: 15, total: 120 }) ; `:Name` met une majuscule,
+ * `:NAME` met tout en majuscules.
  */
 export function t(key: string, replace: Replacements = {}): string {
     let text = messages.value[key] ?? key;

@@ -11,6 +11,7 @@ import {
     Signature,
     MessageCircle,
 } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -24,6 +25,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import signatureRoutes from '@/routes/signatures';
@@ -31,26 +33,26 @@ import verificationRoutes from '@/routes/verifications';
 import { type NavItem } from '@/types';
 import AppLogo from './AppLogo.vue';
 
-const mainNavItems: NavItem[] = [
+const mainNavItems = computed<NavItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
         icon: LayoutGrid,
     },
 
     // ===== KEYS =====
     {
-        title: 'Keys',
+        title: t('Keys'),
         href: '#',
         icon: KeyRound,
         children: [
             {
-                title: 'My Keys',
+                title: t('My Keys'),
                 href: keyRoutes.index.url(),
                 icon: KeyRound,
             },
             {
-                title: 'Create Key',
+                title: t('Create Key'),
                 href: keyRoutes.create.url(),
                 icon: Upload,
             },
@@ -64,17 +66,17 @@ const mainNavItems: NavItem[] = [
 
     // ===== SIGNATURES =====
     {
-        title: 'Signatures',
+        title: t('Signatures'),
         href: '#',
         icon: PenTool,
         children: [
             {
-                title: 'My Signatures',
+                title: t('My Signatures'),
                 href: signatureRoutes.index.url(),
                 icon: PenTool,
             },
             {
-                title: 'Sign',
+                title: t('Sign'),
                 href: signatureRoutes.create.url(),
                 icon: Signature,
             },
@@ -83,31 +85,31 @@ const mainNavItems: NavItem[] = [
 
     // ===== VERIFICATION =====
     {
-        title: 'Verification',
+        title: t('Verification'),
         href: '#',
         icon: ShieldCheck,
         children: [
             {
-                title: 'History',
+                title: t('History'),
                 href: verificationRoutes.index.url(),
                 icon: History,
             },
             {
-                title: 'Verify File',
+                title: t('Verify File'),
                 href: verificationRoutes.create.url(),
                 icon: ShieldCheck,
             },
         ],
     },
-];
+]);
 
-const footerNavItems: NavItem[] = [
+const footerNavItems = computed<NavItem[]>(() => [
     {
-        title: 'Contact Us',
+        title: t('Contact Us'),
         href: 'mailto:ewisdommoukpe@gmail.com',
         icon: MessageCircle,
     },
-];
+]);
 </script>
 
 <template>
