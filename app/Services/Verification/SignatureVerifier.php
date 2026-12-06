@@ -36,6 +36,7 @@ class SignatureVerifier
         'modified' => 'The document has been modified since it was signed.',
         'invalid' => 'The signature is invalid or has been tampered with.',
         'revoked' => 'This signature has been revoked by its signer: it must no longer be trusted.',
+        'key_revoked' => 'The key that made this signature has been revoked: it must no longer be trusted.',
         'expired' => 'This signature has expired: it is no longer valid.',
         'failed' => 'Verification failed.',
         'no_signature' => 'No signature found for this document.',
@@ -99,6 +100,7 @@ class SignatureVerifier
     {
         return $this->text(match (true) {
             $status === 'revoked' => 'revoked',
+            $status === 'key_revoked' => 'key_revoked',
             $status === 'expired' => 'expired',
             $success => 'authentic',
             ! $documentIntegrity && ! $signatureValid => 'modified_and_invalid',
@@ -110,13 +112,21 @@ class SignatureVerifier
 
     /**
      * État de la signature indépendant de la cryptographie : `revoked` (révoquée par le
-     * signataire), `expired` (durée de validité choisie à la signature dépassée) ou `valid`.
-     * Une signature mathématiquement correcte mais révoquée ou expirée n'est **pas** valide.
+     * signataire), `key_revoked` (clé révoquée : compromise peut-être, on ne sait pas depuis
+     * quand), `expired` (durée de validité choisie à la signature dépassée) ou `valid`.
+     * Une signature mathématiquement correcte mais dans l'un de ces états n'est **pas** valide.
+     *
+     * Une clé simplement désactivée ou arrivée à expiration n'invalide pas les signatures
+     * qu'elle a faites quand elle était valide : elle ne peut seulement plus en faire.
      */
     public function signatureStatus(Signature $signature): string
     {
         if ($signature->revoked_at !== null || $signature->validation_status === 'revoked') {
             return 'revoked';
+        }
+
+        if ($signature->keyPair?->is_revoked) {
+            return 'key_revoked';
         }
 
         if ($signature->file?->is_expired) {
@@ -163,7 +173,10 @@ class SignatureVerifier
         $documentIntegrity = hash_equals($fileSigned->file_hash, $currentHash);
         // La cryptographie seule ne suffit pas : une signature révoquée ou expirée est invalide.
         $signatureValid = $status === 'valid' && $this->verifySignatureFile($signature, $file->getRealPath());
-        $keyValid = (bool) ($signature->keyPair && $signature->keyPair->isValid());
+        // La clé doit exister et ne pas être révoquée (révocation déjà couverte par $status).
+        // Avant, `isValid()` exigeait aussi une clé active et non expirée *aujourd'hui* :
+        // désactiver une clé, ou la laisser expirer, invalidait toutes ses signatures passées.
+        $keyValid = $signature->keyPair !== null && ! $signature->keyPair->is_revoked;
         $success = $documentIntegrity && $signatureValid && $keyValid;
 
         // Information de confiance du certificat (n'influence pas `success` : les clés
@@ -212,7 +225,7 @@ class SignatureVerifier
     /**
      * Vérifie un document « externe » (inconnu du système) à partir d'un fichier de signature.
      *
-     * @return array{verification: SignatureVerification, success: bool, document_integrity: bool, signature_valid: bool, data: array, public_key: string, certificate_trust: string}
+     * @return array{verification: SignatureVerification, success: bool, document_integrity: bool, signature_valid: bool, signature_status: string, data: array, public_key: string, certificate_trust: string}
      */
     public function verifyExternal(
         UploadedFile $file,
@@ -258,6 +271,13 @@ class SignatureVerifier
 
         $certificateTrust = $this->certificateTrust($cmsResult['signers'][0] ?? null);
 
+        // Certificat révoqué par l'autorité : la clé a été révoquée (peut-être compromise),
+        // la signature ne vaut plus rien même si elle est mathématiquement correcte.
+        $status = $certificateTrust === 'revoked' ? 'key_revoked' : 'valid';
+        if ($status !== 'valid') {
+            $signatureValid = false;
+        }
+
         $fileHash = hash_file('sha256', $file->getRealPath());
         $documentIntegrity = isset($data['file_hash']) ? hash_equals((string) $data['file_hash'], $fileHash) : true;
         $success = $signatureValid && $documentIntegrity;
@@ -272,6 +292,7 @@ class SignatureVerifier
             'verification_details' => [
                 'signature_valid' => $signatureValid,
                 'document_integrity' => $documentIntegrity,
+                'signature_status' => $status,
                 'format' => $data['format'] ?? 'unknown',
                 'certificate_trust' => $certificateTrust,
                 'external' => true,
@@ -288,6 +309,7 @@ class SignatureVerifier
             'success' => $success,
             'document_integrity' => $documentIntegrity,
             'signature_valid' => $signatureValid,
+            'signature_status' => $status,
             'data' => $data,
             'public_key' => $publicKey,
             'certificate_trust' => $certificateTrust,

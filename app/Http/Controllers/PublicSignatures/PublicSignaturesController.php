@@ -274,9 +274,14 @@ class PublicSignaturesController extends Controller
 
         return [
             'success' => $r['success'],
-            'message' => $this->verifier->text($r['success'] ? 'external_valid' : 'external_invalid'),
+            'message' => $this->verifier->text(match (true) {
+                $r['signature_status'] === 'key_revoked' => 'key_revoked',
+                $r['success'] => 'external_valid',
+                default => 'external_invalid',
+            }),
             'details' => [
                 'signature_valid' => $r['signature_valid'],
+                'signature_status' => $r['signature_status'],
                 'document_integrity' => $r['document_integrity'],
                 'certificate_trust' => $r['certificate_trust'],
                 'signer' => $data['signer'] ?? __('External signer'),

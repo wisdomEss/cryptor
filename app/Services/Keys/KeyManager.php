@@ -82,6 +82,17 @@ class KeyManager
             throw new UserFacingException('A revoked key cannot be modified.');
         }
 
+        // Mêmes règles que les actions dédiées (deactivate, setDefault), que ce formulaire
+        // permettait de contourner : la clé par défaut doit rester active.
+        $willBeDefault = (bool) ($data['is_default'] ?? $key->is_default);
+        $willBeActive = (bool) ($data['is_active'] ?? $key->is_active);
+
+        if ($willBeDefault && ! $willBeActive) {
+            throw new UserFacingException($key->is_default
+                ? 'Cannot deactivate default key. Set another key as default first.'
+                : 'Cannot set revoked or inactive key as default.');
+        }
+
         // La validité d'une clé ne peut pas dépasser celle de son certificat.
         $certificateEnd = $key->certificate_data
             ? (@openssl_x509_parse($key->certificate_data)['validTo_time_t'] ?? null)
@@ -166,8 +177,23 @@ class KeyManager
         ]);
     }
 
+    /**
+     * Seule une clé qui n'a jamais signé et n'est pas révoquée peut être supprimée.
+     * - Une clé qui a signé : la supprimer effaçait en cascade toutes ses signatures (et leur
+     *   historique), qui ne pouvaient plus être vérifiées. Il faut la révoquer.
+     * - Une clé révoquée : la supprimer retirait son certificat de la liste de révocation
+     *   publique ; une signature fabriquée avec une clé compromise redevenait « valide ».
+     */
     public function delete(KeyPair $key): void
     {
+        if ($key->is_revoked) {
+            throw new UserFacingException('A revoked key cannot be deleted: its revocation must remain published.');
+        }
+
+        if ($key->signatures()->exists()) {
+            throw new UserFacingException('This key has signed documents: revoke it instead of deleting it, so that its signatures can still be verified.');
+        }
+
         if ($key->is_default && KeyPair::where('user_id', $key->user_id)->where('id', '!=', $key->id)->exists()) {
             throw new UserFacingException('Cannot delete default key. Set another key as default first.');
         }

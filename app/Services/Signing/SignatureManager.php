@@ -43,6 +43,11 @@ class SignatureManager
 
     public function revoke(Signature $signature, User $by, string $reason, ClientContext $client): void
     {
+        // La date et le motif d'une révocation ne se réécrivent pas après coup.
+        if ($signature->revoked_at !== null || $signature->validation_status === 'revoked') {
+            throw new UserFacingException('This signature is already revoked.');
+        }
+
         DB::transaction(function () use ($signature, $by, $reason, $client) {
             $signature->update([
                 'validation_status' => 'revoked',
@@ -68,6 +73,12 @@ class SignatureManager
      */
     public function delete(Signature $signature): void
     {
+        // Supprimer une signature révoquée effacerait sa révocation : son fichier .p7s
+        // redeviendrait « valide » pour quiconque le vérifie avec le document.
+        if ($signature->revoked_at !== null || $signature->validation_status === 'revoked') {
+            throw new UserFacingException('A revoked signature cannot be deleted: its revocation must remain verifiable.');
+        }
+
         $filesToRemove = [];
 
         DB::transaction(function () use ($signature, &$filesToRemove) {

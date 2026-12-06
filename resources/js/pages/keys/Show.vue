@@ -426,8 +426,14 @@ const validityStatus = getValidityStatus();
 
                         <DropdownMenuSeparator />
 
+                        <!-- Suppression réservée à une clé jamais utilisée et non révoquée
+                             (sinon ses signatures et sa révocation disparaîtraient) -->
                         <DropdownMenuItem
-                            v-if="!keyData.is_default"
+                            v-if="
+                                !keyData.is_default &&
+                                !keyData.is_revoked &&
+                                keyData.signatures_count === 0
+                            "
                             class="text-red-600 dark:text-red-400"
                             @click="showDeleteDialog = true"
                         >
@@ -968,7 +974,7 @@ const validityStatus = getValidityStatus();
                         <DialogDescription>
                             {{
                                 $t(
-                                    'Are you sure you want to delete this key? This action cannot be undone. All signatures created with this key will remain valid but cannot be verified with this key.',
+                                    'Are you sure you want to delete this key? This action cannot be undone. Only a key that has never signed a document can be deleted.',
                                 )
                             }}
                         </DialogDescription>
