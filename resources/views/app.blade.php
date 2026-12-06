@@ -3,7 +3,6 @@
 
 <head>
     @routes(null, Vite::cspNonce())
-    @vite('resources/js/app.ts')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
