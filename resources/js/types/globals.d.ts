@@ -1,3 +1,4 @@
+import type { t as translate } from '@/lib/i18n';
 import type { AppPageProps } from './index';
 
 // Extend ImportMeta interface for Vite...
@@ -22,5 +23,7 @@ declare module 'vue' {
         $inertia: typeof Router;
         $page: Page;
         $headManager: ReturnType<typeof createHeadManager>;
+        /** Traduction d'un texte source anglais (voir lib/i18n.ts). */
+        $t: typeof translate;
     }
 }

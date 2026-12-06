@@ -19,12 +19,6 @@ class CreateNewUser implements CreatesNewUsers
      *
      * @param  array<string, string>  $input
      */
-    // public function create(array $input): User
-    // {
-    //     Validator::make($input, [
-    //         ...$this->profileRules(),
-    //         'password' => $this->passwordRules(),
-    //     ])->validate();
 
     //     return User::create([
     //         'name' => $input['name'],
@@ -44,6 +38,8 @@ class CreateNewUser implements CreatesNewUsers
             'email' => $input['email'],
             'username' => $this->generateUniqueUsername($input['name']),
             'password' => Hash::make($input['password']),
+            // Langue dans laquelle le compte a été créé : celle de ses e-mails tant qu'il n'en change pas.
+            'language' => app()->getLocale(),
         ]);
     }
 

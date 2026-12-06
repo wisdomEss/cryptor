@@ -19,6 +19,7 @@ import {
     X,
 } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard, login, register } from '@/routes';
 import publicApiRoutes from '@/routes/api/public';
@@ -391,10 +392,13 @@ const getStatusBadge = (valid: boolean) => {
                     </template>
                 </div>
 
-                <button @click="toggleMenu" class="md:hidden">
-                    <Menu v-if="!isMenuOpen" class="h-6 w-6" />
-                    <X v-else class="h-6 w-6" />
-                </button>
+                <div class="flex items-center gap-2">
+                    <LanguageSwitcher />
+                    <button @click="toggleMenu" class="md:hidden">
+                        <Menu v-if="!isMenuOpen" class="h-6 w-6" />
+                        <X v-else class="h-6 w-6" />
+                    </button>
+                </div>
             </div>
         </nav>
 

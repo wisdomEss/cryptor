@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Keys\KeyController;
+use App\Http\Controllers\Locale\LocaleController;
 use App\Http\Controllers\Pki\PkiController;
 use App\Http\Controllers\PublicSignatures\PublicSignaturesController;
 use App\Http\Controllers\Signatures\SignatureController;
@@ -22,6 +23,9 @@ Route::get('/', function () {
         'canRegister' => Features::enabled(Features::registration()),
     ]);
 })->name('home');
+
+// Changement de langue : public (visiteurs comme utilisateurs connectés).
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 /*
 |--------------------------------------------------------------------------

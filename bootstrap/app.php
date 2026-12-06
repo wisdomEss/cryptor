@@ -5,6 +5,7 @@ use App\Http\Middleware\ForceHttpsRequest;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,7 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // Cookies lus aussi hors du groupe web (API publique) et dont la valeur est toujours
+        // comparée à une liste fermée : inutile de les chiffrer.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', SetLocale::COOKIE]);
 
         // `verified` est remplacé par une version pilotée par cryptor.require_verified_email.
         $middleware->alias(['verified' => EnsureVerifiedEmail::class]);
@@ -31,9 +34,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // `Link` la liste des fichiers à précharger, que Vite met déjà dans le HTML (<link rel="modulepreload">).
         // Sur la page de connexion cet en-tête dépassait 5 Ko : nginx (tampon FastCGI de 4 Ko par défaut)
         // répondait « 502 Bad Gateway » et les cookies de session n'arrivaient jamais (d'où des erreurs 419).
+        // SetLocale avant HandleInertiaRequests : la langue doit être fixée avant le partage des props.
         $middleware->web(append: [
             HandleAppearance::class,
+            SetLocale::class,
             HandleInertiaRequests::class,
+        ]);
+
+        // L'API publique répond dans la langue du visiteur (messages de vérification).
+        $middleware->api(append: [
+            SetLocale::class,
         ]);
 
         // Proxies dont on accepte les en-têtes X-Forwarded-* (IP réelle du client, schéma HTTPS).

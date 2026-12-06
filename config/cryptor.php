@@ -92,6 +92,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Langues de l'interface
+    |--------------------------------------------------------------------------
+    |
+    | L'anglais est la langue source : les textes du code sont en anglais et servent
+    | de clés de traduction (lang/fr.json). Ordre de choix de la langue d'une requête :
+    | cookie `locale` (choix fait sur ce navigateur), langue enregistrée sur le compte,
+    | langue du navigateur (Accept-Language), puis `default_locale`.
+    |
+    */
+    'locales' => [
+        'fr' => 'Français',
+        'en' => 'English',
+    ],
+    'default_locale' => 'en',
+
+    /*
+    |--------------------------------------------------------------------------
     | Vérification publique (journal d'audit)
     |--------------------------------------------------------------------------
     |

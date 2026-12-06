@@ -1,0 +1,61 @@
+/**
+ * Traductions de l'interface.
+ *
+ * L'anglais est la langue source : les textes du code sont en anglais et servent de clés
+ * dans lang/<langue>.json, les mêmes fichiers que Laravel (__()). Une clé absente s'affiche
+ * telle quelle, donc en anglais. Chaque fichier de langue est un module JavaScript séparé,
+ * chargé seulement pour la langue affichée (et mis en cache par le navigateur).
+ */
+import { readonly, ref, shallowRef } from 'vue';
+
+type Messages = Record<string, string>;
+type Replacements = Record<string, string | number>;
+
+const loaders = import.meta.glob<Messages>('../../../lang/*.json', {
+    import: 'default',
+});
+
+const messages = shallowRef<Messages>({});
+const current = ref('');
+
+/** Langue affichée (code ISO : « fr », « en »). */
+export const locale = readonly(current);
+
+/** Charge la langue demandée (sans effet si elle est déjà active). */
+export async function setLocale(code: string): Promise<void> {
+    if (code === current.value) {
+        return;
+    }
+
+    const loader = loaders[`../../../lang/${code}.json`];
+    messages.value = loader ? await loader() : {};
+    current.value = code;
+    document.documentElement.lang = code;
+}
+
+/**
+ * Traduit un texte source anglais. Remplacements à la manière de Laravel :
+ * t('Hello :name', { name: 'Ada' }) ; `:Name` met une majuscule, `:NAME` met tout en majuscules.
+ */
+export function t(key: string, replace: Replacements = {}): string {
+    let text = messages.value[key] ?? key;
+
+    // Les noms les plus longs d'abord, comme Laravel : `:names` avant `:name`.
+    const entries = Object.entries(replace).sort(
+        ([a], [b]) => b.length - a.length,
+    );
+
+    for (const [name, raw] of entries) {
+        const value = String(raw);
+        const capitalized = name.charAt(0).toUpperCase() + name.slice(1);
+        text = text
+            .replaceAll(`:${name.toUpperCase()}`, value.toUpperCase())
+            .replaceAll(
+                `:${capitalized}`,
+                value.charAt(0).toUpperCase() + value.slice(1),
+            )
+            .replaceAll(`:${name}`, value);
+    }
+
+    return text;
+}

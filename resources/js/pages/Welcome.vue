@@ -14,6 +14,7 @@ import {
     MapPin,
 } from 'lucide-vue-next';
 import { ref } from 'vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import { dashboard, login, register } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
 
@@ -135,10 +136,13 @@ const features = [
                     </template>
                 </div>
 
-                <button @click="toggleMenu" class="md:hidden">
-                    <Menu v-if="!isMenuOpen" class="h-6 w-6" />
-                    <X v-else class="h-6 w-6" />
-                </button>
+                <div class="flex items-center gap-2">
+                    <LanguageSwitcher />
+                    <button @click="toggleMenu" class="md:hidden">
+                        <Menu v-if="!isMenuOpen" class="h-6 w-6" />
+                        <X v-else class="h-6 w-6" />
+                    </button>
+                </div>
             </div>
         </nav>
 

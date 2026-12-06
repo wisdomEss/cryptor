@@ -38,6 +38,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // Langue courante (fixée par SetLocale) et langues proposées dans le sélecteur.
+            'locale' => app()->getLocale(),
+            'locales' => config('cryptor.locales'),
             // Seuls les champs réellement affichés (en-tête, page profil) : partager le modèle
             // entier envoyait à chaque page le rôle, le téléphone, les préférences, le nombre
             // d'échecs de connexion et la date de verrouillage du compte.
