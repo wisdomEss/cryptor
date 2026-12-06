@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,7 +58,12 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        // La base efface en cascade clés, documents et signatures, mais pas les fichiers :
+        // les documents déposés et leurs .p7s restaient sur le disque après la suppression
+        // du compte. (Les certificats révoqués restent publiés : ils ont leur propre table.)
+        $directory = 'signatures/'.$user->id;
         $user->delete();
+        Storage::disk('local')->deleteDirectory($directory);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

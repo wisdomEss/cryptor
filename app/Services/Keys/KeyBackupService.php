@@ -87,12 +87,32 @@ class KeyBackupService
             );
         }
 
-        $normalize = fn (string $pem) => preg_replace('/\s+/', '', $pem);
-        $duplicate = KeyPair::where('user_id', $user->id)->pluck('public_key')
-            ->contains(fn ($existing) => $normalize($existing) === $normalize($details['key']));
+        // Une révocation est définitive. Sans ce contrôle, la sauvegarde d'une clé révoquée
+        // (volée, par exemple) se réimportait dans un autre compte comme une clé neuve, et
+        // les documents signés avec redevenaient « valides ».
+        if ($this->authority->isRevoked($bundle['cert'])) {
+            throw new UserFacingException('This key has been revoked: it can no longer be imported.', 'file');
+        }
 
-        if ($duplicate) {
+        $normalize = fn (string $pem) => preg_replace('/\s+/', '', $pem);
+        $imported = $normalize($details['key']);
+        $owners = KeyPair::query()
+            ->select(['id', 'user_id', 'public_key', 'is_revoked'])
+            ->cursor()
+            ->filter(fn (KeyPair $existing) => $normalize($existing->public_key) === $imported);
+
+        if ($owners->contains(fn (KeyPair $existing) => $existing->is_revoked)) {
+            throw new UserFacingException('This key has been revoked: it can no longer be imported.', 'file');
+        }
+
+        if ($owners->contains(fn (KeyPair $existing) => $existing->user_id === $user->id)) {
             throw new UserFacingException('You already have this key.', 'file');
+        }
+
+        // Une clé n'appartient qu'à un compte : importée ailleurs, ses signatures porteraient
+        // le nom d'une autre personne que celle du certificat.
+        if ($owners->isNotEmpty()) {
+            throw new UserFacingException('This key is already registered to another account.', 'file');
         }
 
         openssl_pkey_export($private, $privatePem);

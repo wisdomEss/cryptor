@@ -734,5 +734,9 @@
     "unknown": "inconnu",
     "This document has been signed :count times. The most recent valid signature is shown: attach a signature file (.p7s) to verify that specific signature.": "Ce document a été signé :count fois. La signature valide la plus récente est affichée : joignez un fichier de signature (.p7s) pour vérifier cette signature précise.",
     "This signature has been deleted by its signer: it can no longer be confirmed by this platform.": "Cette signature a été supprimée par son signataire : cette plateforme ne peut plus la confirmer.",
-    "Deleted": "Supprimée"
+    "Deleted": "Supprimée",
+    "This key has been revoked: it can no longer be imported.": "Cette clé a été révoquée : elle ne peut plus être importée.",
+    "This key is already registered to another account.": "Cette clé est déjà enregistrée sur un autre compte.",
+    "The key that made this signature has been revoked: it cannot be validated.": "La clé qui a produit cette signature a été révoquée : elle ne peut pas être validée.",
+    "This signature has expired: it cannot be validated.": "Cette signature a expiré : elle ne peut pas être validée."
 }

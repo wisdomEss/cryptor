@@ -2,7 +2,7 @@
 
 namespace App\Services\Crypto;
 
-use App\Models\KeyPair;
+use App\Models\CertificateRevocation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -254,23 +254,40 @@ class CertificateAuthority
         // relisait toutes les clés révoquées de la plateforme et faisait une vérification
         // OpenSSL par clé : coût linéaire sur un point d'entrée non authentifié.
         $serials = Cache::remember(self::REVOKED_CACHE_KEY, now()->addMinutes(10), function () {
-            $serials = [];
-
-            KeyPair::query()
-                ->where('is_revoked', true)
-                ->whereNotNull('certificate_data')
-                ->select(['id', 'certificate_data', 'revoked_at'])
-                ->cursor()
-                ->each(function (KeyPair $key) use (&$serials) {
-                    if ($this->isIssuedByCa($key->certificate_data) && ($serial = $this->serialOf($key->certificate_data))) {
-                        $serials[$serial] = $key->revoked_at?->toIso8601String();
-                    }
-                });
-
-            return $serials;
+            // Table des révocations, et non plus les clés révoquées : supprimer un compte
+            // effaçait ses clés en cascade et retirait ses certificats de la liste.
+            return CertificateRevocation::query()
+                ->orderBy('id')
+                ->pluck('revoked_at', 'serial')
+                ->map(fn ($date) => $date ? Carbon::parse($date)->toIso8601String() : null)
+                ->all();
         });
 
         return array_map(fn (?string $date) => $date ? Carbon::parse($date) : null, $serials);
+    }
+
+    /**
+     * Publie la révocation d'un certificat émis par l'AC (sans effet pour un certificat
+     * venu d'ailleurs). Définitive : rien ne la retire.
+     */
+    public function recordRevocation(string $certificatePem, ?\DateTimeInterface $revokedAt = null): void
+    {
+        $serial = $this->serialOf($certificatePem);
+
+        if (! $serial || ! $this->isIssuedByCa($certificatePem)) {
+            return;
+        }
+
+        CertificateRevocation::firstOrCreate(['serial' => $serial], ['revoked_at' => $revokedAt ?? now()]);
+        self::forgetRevocationCache();
+    }
+
+    /** Ce certificat (émis par l'AC) a-t-il été révoqué ? */
+    public function isRevoked(string $certificatePem): bool
+    {
+        $serial = $this->serialOf($certificatePem);
+
+        return $serial !== null && $this->isIssuedByCa($certificatePem) && array_key_exists($serial, $this->revokedSerials());
     }
 
     /** À appeler dès qu'une clé est révoquée (ou dé-révoquée) : la liste est en cache. */

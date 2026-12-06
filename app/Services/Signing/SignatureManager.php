@@ -24,6 +24,16 @@ class SignatureManager
             throw new UserFacingException('A revoked signature cannot be validated again.');
         }
 
+        // Valider = confirmer que la signature tient : impossible si sa clé est révoquée ou
+        // si elle a expiré (elle était marquée « valide » dans la liste malgré tout).
+        if ($signature->keyPair?->is_revoked) {
+            throw new UserFacingException('The key that made this signature has been revoked: it cannot be validated.');
+        }
+
+        if ($signature->file?->is_expired) {
+            throw new UserFacingException('This signature has expired: it cannot be validated.');
+        }
+
         DB::transaction(function () use ($signature, $by, $notes, $client) {
             $signature->update([
                 'validation_status' => 'valid',

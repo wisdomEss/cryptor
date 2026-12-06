@@ -63,13 +63,14 @@ class KeyPair extends Model
     protected static function booted(): void
     {
         static::saved(function (KeyPair $key) {
-            if ($key->wasChanged(['is_revoked', 'certificate_data', 'revoked_at'])) {
-                CertificateAuthority::forgetRevocationCache();
+            // Révocation publiée de façon permanente (table à part) : elle survit à la
+            // suppression de la clé ou du compte.
+            if ($key->is_revoked && $key->certificate_data
+                && ($key->wasRecentlyCreated || $key->wasChanged(['is_revoked', 'certificate_data']))) {
+                app(CertificateAuthority::class)->recordRevocation($key->certificate_data, $key->revoked_at);
             }
-        });
 
-        static::deleted(function (KeyPair $key) {
-            if ($key->is_revoked) {
+            if ($key->wasChanged(['is_revoked', 'certificate_data', 'revoked_at'])) {
                 CertificateAuthority::forgetRevocationCache();
             }
         });

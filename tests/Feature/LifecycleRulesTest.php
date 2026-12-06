@@ -35,7 +35,7 @@ class LifecycleRulesTest extends TestCase
     private function newKey(string $name = 'clé'): KeyPair
     {
         $this->actingAs($this->user)->post(route('keys.store'), [
-            'key_name' => $name, 'algorithm' => 'rsa', 'key_size' => '2048', 'validity_days' => 365,
+            'key_name' => $name, 'algorithm' => 'rsa', 'key_size' => '2048', 'valid_days' => 365,
         ])->assertRedirect();
 
         return KeyPair::where('user_id', $this->user->id)->latest('id')->firstOrFail();
@@ -312,5 +312,99 @@ class LifecycleRulesTest extends TestCase
         $this->actingAs($this->user)->delete(route('keys.destroy', $key))
             ->assertSessionHas('error');
         $this->assertTrue(KeyPair::whereKey($key->id)->exists());
+    }
+
+    private function backup(KeyPair $key): string
+    {
+        return $this->actingAs($this->user)->post(route('keys.export.backup', $key->id), [
+            'password' => 'password',
+            'passphrase' => 'une phrase secrète',
+            'passphrase_confirmation' => 'une phrase secrète',
+        ])->getContent();
+    }
+
+    private function import(User $into, string $p12)
+    {
+        return $this->actingAs($into)->post(route('keys.import'), [
+            'file' => UploadedFile::fake()->createWithContent('cle.p12', $p12),
+            'passphrase' => 'une phrase secrète',
+            'key_name' => 'importée',
+        ]);
+    }
+
+    public function test_a_revoked_key_cannot_be_brought_back_by_importing_its_backup(): void
+    {
+        $this->newKey('par défaut');
+        $key = $this->newKey('volée');
+        $p12 = $this->backup($key);
+        $this->actingAs($this->user)->post(route('keys.revoke', $key), ['reason' => 'volée']);
+
+        // Avant : le voleur importait la sauvegarde dans son compte, signait, et ses
+        // documents étaient déclarés valides.
+        $thief = User::factory()->create();
+        $this->import($thief, $p12)->assertSessionHasErrors(['file' => 'This key has been revoked: it can no longer be imported.']);
+        $this->assertFalse(KeyPair::where('user_id', $thief->id)->exists());
+
+        // Même son propriétaire ne peut pas la ressusciter.
+        $this->import($this->user, $p12)->assertSessionHasErrors(['file' => 'This key has been revoked: it can no longer be imported.']);
+    }
+
+    public function test_a_key_cannot_be_imported_into_a_second_account(): void
+    {
+        $key = $this->newKey();
+        $p12 = $this->backup($key);
+
+        $this->import(User::factory()->create(), $p12)
+            ->assertSessionHasErrors(['file' => 'This key is already registered to another account.']);
+    }
+
+    public function test_a_certificate_on_the_revocation_list_invalidates_signatures_whatever_the_key_flag(): void
+    {
+        $key = $this->newKey();
+        $this->sign($key, 'contrat M');
+        app(CertificateAuthority::class)->recordRevocation($key->certificate_data);
+
+        $this->verifyPublicly('contrat M')
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('details.signature_status', 'key_revoked');
+    }
+
+    public function test_deleting_an_account_keeps_its_revoked_certificates_published_and_removes_its_files(): void
+    {
+        $this->newKey('par défaut');
+        $key = $this->newKey('révoquée');
+        $signature = $this->sign($key, 'contrat N');
+        $files = [$signature->file->getRawOriginal('file_path'), $signature->signature_file_path];
+        $serial = app(CertificateAuthority::class)->serialOf($key->certificate_data);
+        $this->actingAs($this->user)->post(route('keys.revoke', $key), ['reason' => 'perdue']);
+
+        $this->actingAs($this->user)->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect('/');
+        $this->assertFalse(User::whereKey($this->user->id)->exists());
+
+        // Avant : les clés effacées en cascade emportaient leurs révocations avec elles.
+        CertificateAuthority::forgetRevocationCache();
+        $this->assertArrayHasKey($serial, app(CertificateAuthority::class)->revokedSerials());
+
+        // Avant : les documents et leurs .p7s restaient sur le disque.
+        foreach ($files as $path) {
+            Storage::disk('local')->assertMissing($path);
+        }
+    }
+
+    public function test_an_expired_signature_or_one_from_a_revoked_key_cannot_be_validated(): void
+    {
+        $this->newKey('par défaut');
+        $key = $this->newKey('révoquée');
+        $signature = $this->sign($key, 'contrat O');
+        $this->actingAs($this->user)->post(route('keys.revoke', $key), ['reason' => 'perdue']);
+
+        $this->actingAs($this->user)->patch(route('signatures.validate', $signature))
+            ->assertSessionHasErrors(['error' => 'The key that made this signature has been revoked: it cannot be validated.']);
+
+        $expired = $this->sign($this->newKey('autre'), 'contrat P');
+        $expired->file->forceFill(['expires_at' => now()->subDay()])->save();
+
+        $this->actingAs($this->user)->patch(route('signatures.validate', $expired))
+            ->assertSessionHasErrors(['error' => 'This signature has expired: it cannot be validated.']);
     }
 }

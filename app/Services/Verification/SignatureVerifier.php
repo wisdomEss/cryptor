@@ -141,6 +141,18 @@ class SignatureVerifier
         return 'valid';
     }
 
+    /**
+     * État de la signature, complété par la liste de révocation de l'AC : un certificat
+     * publié comme révoqué rend la signature invalide même si le drapeau de la clé dit le
+     * contraire (clé réimportée, ou ligne modifiée à la main).
+     */
+    private function statusWithTrust(Signature $signature, string $certificateTrust): string
+    {
+        $status = $this->signatureStatus($signature);
+
+        return $status === 'valid' && $certificateTrust === 'revoked' ? 'key_revoked' : $status;
+    }
+
     /** Signatures en cours d'un contenu (empreinte SHA-256), la plus récente d'abord. */
     private function signaturesOf(string $sha256)
     {
@@ -250,7 +262,10 @@ class SignatureVerifier
     ): array {
         $fileSigned = $signature->file;
 
-        $status = $this->signatureStatus($signature);
+        // Information de confiance du certificat (n'influence `success` que s'il est révoqué :
+        // les clés créées avant l'AC interne ont un certificat auto-signé mais restent utilisables).
+        $certificateTrust = $this->certificateTrust($signature->keyPair?->certificate_data);
+        $status = $this->statusWithTrust($signature, $certificateTrust);
 
         $currentHash = hash_file('sha256', $file->getRealPath());
         $documentIntegrity = hash_equals($fileSigned->file_hash, $currentHash);
@@ -262,9 +277,6 @@ class SignatureVerifier
         $keyValid = $signature->keyPair !== null && ! $signature->keyPair->is_revoked;
         $success = $documentIntegrity && $signatureValid && $keyValid;
 
-        // Information de confiance du certificat (n'influence pas `success` : les clés
-        // créées avant l'AC interne ont un certificat auto-signé mais restent utilisables).
-        $certificateTrust = $this->certificateTrust($signature->keyPair?->certificate_data);
         $timestamp = $this->timestampStatus($signature);
 
         $verification = $this->record([
@@ -472,7 +484,7 @@ class SignatureVerifier
      */
     public function recheck(Signature $signature): array
     {
-        $status = $this->signatureStatus($signature);
+        $status = $this->statusWithTrust($signature, $this->certificateTrust($signature->keyPair?->certificate_data));
         $result = $this->recompute($signature);
 
         // Révoquée ou expirée : invalide, quoi que dise la cryptographie. L'intégrité du
