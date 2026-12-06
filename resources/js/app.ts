@@ -30,9 +30,13 @@ createInertiaApp({
         );
 
         // Changement de langue (ou langue différente après connexion) : les textes suivent.
-        router.on('navigate', (event) => {
-            setLocale(event.detail.page.props.locale as string);
-        });
+        // `success` suit chaque réponse du serveur ; `navigate` ne suffit pas, car Inertia ne
+        // l'émet pas quand la réponse revient sur la même URL (le sélecteur de langue renvoie
+        // sur la page courante). `navigate` reste pour l'historique (précédent / suivant).
+        const followLocale = (event: { detail: { page: { props: object } } }) =>
+            setLocale((event.detail.page.props as { locale: string }).locale);
+        router.on('success', followLocale);
+        router.on('navigate', followLocale);
     },
 
     progress: {

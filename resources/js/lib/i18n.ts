@@ -22,13 +22,24 @@ const current = ref('');
 export const locale = readonly(current);
 
 /** Charge la langue demandée (sans effet si elle est déjà active). */
+let requested = '';
+
 export async function setLocale(code: string): Promise<void> {
-    if (code === current.value) {
+    if (!code || code === requested) {
         return;
     }
 
+    requested = code;
     const loader = loaders[`../../../lang/${code}.json`];
-    messages.value = loader ? await loader() : {};
+    const loaded = loader ? await loader() : {};
+
+    // Deux changements rapprochés : seule la dernière langue demandée s'applique,
+    // même si son fichier arrive avant celui de la précédente.
+    if (code !== requested) {
+        return;
+    }
+
+    messages.value = loaded;
     current.value = code;
     document.documentElement.lang = code;
 }
