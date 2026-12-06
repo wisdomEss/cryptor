@@ -80,13 +80,13 @@ class FortifyServiceProvider extends ServiceProvider
 
             if (! $user->is_active) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => 'This account has been disabled.',
+                    Fortify::username() => __('This account has been disabled.'),
                 ]);
             }
 
             if ($user->account_locked_until && $user->account_locked_until->isFuture()) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => 'This account is temporarily locked. Please try again later.',
+                    Fortify::username() => __('This account is temporarily locked. Please try again later.'),
                 ]);
             }
 

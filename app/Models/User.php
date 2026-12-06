@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     use HasFactory, Notifiable , SoftDeletes, TwoFactorAuthenticatable;
 
@@ -93,5 +94,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasKeyPair(): bool
     {
         return $this->keyPairs()->where('is_active', true)->exists();
+    }
+
+    /**
+     * Langue des e-mails envoyés à ce compte (confirmation d'adresse, réinitialisation du mot
+     * de passe...). `null` : pas de choix enregistré, la langue de la requête en cours s'applique.
+     */
+    public function preferredLocale(): ?string
+    {
+        return $this->language;
     }
 }
