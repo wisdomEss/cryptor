@@ -159,6 +159,20 @@ class CmsService
         return $der;
     }
 
+    /**
+     * Certificats (PEM) embarqués dans un CMS en DER : celui du signataire, et celui de l'AC
+     * s'il a été joint. Liste vide si le contenu n'est pas lisible.
+     *
+     * @return list<string>
+     */
+    public function certificates(string $der): array
+    {
+        $pem = "-----BEGIN PKCS7-----\n".chunk_split(base64_encode($der), 64, "\n")."-----END PKCS7-----\n";
+
+        // Même structure que PKCS#7 pour une SignedData : OpenSSL la lit directement.
+        return @openssl_pkcs7_read($pem, $certificates) ? array_values($certificates) : [];
+    }
+
     /** Clé publique PEM (SPKI) contenue dans un certificat X.509. */
     public function publicKeyFromCertificate(string $certificatePem): ?string
     {

@@ -90,6 +90,30 @@ class PublicVerificationTest extends TestCase
         $this->assertStringNotContainsString('Verification error', $response->json('message'));
     }
 
+    public function test_modified_document_with_its_p7s_is_reported_as_modified(): void
+    {
+        [$user, , $signature] = $this->signDocument('contenu confidentiel');
+        $p7s = Storage::disk('local')->get($signature->signature_file_path);
+
+        // Avant : le .p7s n'était cherché que parmi les signatures du même contenu, donc traité
+        // en signature « externe » : le résultat affichait « intégrité : intact ».
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contenu FALSIFIE'),
+            'signature_file' => UploadedFile::fake()->createWithContent('contrat.p7s', $p7s),
+        ])->assertJsonPath('success', false)
+            ->assertJsonPath('details.document_integrity', false)
+            ->assertJsonPath('details.signature_valid', false)
+            ->assertJsonPath('details.signer', $user->name)
+            ->assertJsonMissingPath('details.external')
+            ->assertJsonPath('message', 'The document has been modified and the signature is invalid.');
+
+        // Le document d'origine avec le même .p7s reste, lui, valide.
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contenu confidentiel'),
+            'signature_file' => UploadedFile::fake()->createWithContent('contrat.p7s', $p7s),
+        ])->assertJsonPath('success', true);
+    }
+
     public function test_external_signature_with_public_key_is_verified(): void
     {
         $key = KeyPair::factory()->create();

@@ -3,6 +3,7 @@
 namespace App\Services\Verification;
 
 use App\Exceptions\UserFacingException;
+use App\Models\KeyPair;
 use App\Models\Signature;
 use App\Models\SignatureVerification;
 use App\Services\Crypto\CertificateAuthority;
@@ -197,7 +198,10 @@ class SignatureVerifier
                 }
             }
 
-            return null;
+            // Pas parmi les signatures de ce contenu : le document a peut-être été modifié depuis
+            // sa signature. Si le .p7s est l'une des nôtres, on la vérifie comme telle (« document
+            // modifié »), au lieu de la traiter en signature externe (qui affichait « intact »).
+            return $this->signatureByCms($provided);
         }
 
         $latest = null;
@@ -224,6 +228,37 @@ class SignatureVerifier
      * CMS en DER (le PEM est converti), signature brute pour les anciens formats.
      * Enregistrée : JSON {signature: base64} ou base64 brut. Fournie : JSON ou binaire brut.
      */
+    /**
+     * Signature enregistrée dont le CMS est exactement `$der`, retrouvée par le certificat du
+     * signataire qu'il embarque (seules les signatures de cette clé sont comparées).
+     */
+    private function signatureByCms(string $der): ?Signature
+    {
+        if (! $this->cms->looksLikeCms($der)) {
+            return null;
+        }
+
+        foreach ($this->cms->certificates($der) as $certificate) {
+            $keys = KeyPair::whereIn('certificate_data', array_unique([$certificate, trim($certificate), trim($certificate)."\n"]))->pluck('id');
+
+            if ($keys->isEmpty()) {
+                continue;
+            }
+
+            $candidates = Signature::whereIn('key_pair_id', $keys)->with(['keyPair', 'signer', 'file'])->lazy(50);
+
+            foreach ($candidates as $candidate) {
+                $stored = $this->signatureBytes((string) $candidate->signature_value, stored: true);
+
+                if ($stored !== null && $candidate->file !== null && hash_equals($stored, $der)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function signatureBytes(string $value, bool $stored): ?string
     {
         try {
