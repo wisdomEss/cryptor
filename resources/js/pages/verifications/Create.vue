@@ -43,7 +43,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { formatDateTime, t } from '@/lib/i18n';
+import { formatDateTime, signatureStatusLabel, t } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
@@ -91,6 +91,7 @@ const verificationResult = ref<null | {
     message: string;
     details: {
         signature_valid: boolean;
+        signature_status?: string;
         document_integrity: boolean;
         signer: string;
         signed_at: string;
@@ -696,10 +697,12 @@ const formatDate = (date: string) => {
                                     "
                                 >
                                     {{
-                                        verificationResult.details
-                                            .signature_valid
-                                            ? $t('Valid')
-                                            : $t('Invalid')
+                                        signatureStatusLabel(
+                                            verificationResult.details
+                                                .signature_valid,
+                                            verificationResult.details
+                                                .signature_status,
+                                        )
                                     }}
                                 </Badge>
                             </div>

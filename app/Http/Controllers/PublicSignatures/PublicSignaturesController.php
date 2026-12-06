@@ -116,6 +116,7 @@ class PublicSignaturesController extends Controller
 
             $details = [
                 'signature_valid' => $recheck['signature_valid'],
+                'signature_status' => $recheck['status'],
                 'document_integrity' => $recheck['document_integrity'],
                 // Recalculé à chaque appel : une clé révoquée depuis apparaît comme telle.
                 'certificate_trust' => $this->verifier->certificateTrust($signature->keyPair?->certificate_data),
@@ -150,6 +151,7 @@ class PublicSignaturesController extends Controller
                     $success,
                     $recheck['document_integrity'],
                     $recheck['signature_valid'],
+                    $recheck['status'],
                 ),
                 'details' => $details,
                 'verification_id' => $verification->id,
@@ -241,9 +243,10 @@ class PublicSignaturesController extends Controller
 
         return [
             'success' => $r['success'],
-            'message' => $this->verifier->message($r['success'], $r['document_integrity'], $r['signature_valid']),
+            'message' => $this->verifier->message($r['success'], $r['document_integrity'], $r['signature_valid'], $r['signature_status']),
             'details' => [
                 'signature_valid' => $r['signature_valid'],
+                'signature_status' => $r['signature_status'],
                 'document_integrity' => $r['document_integrity'],
                 'certificate_trust' => $r['certificate_trust'],
                 'timestamp' => $r['timestamp'],

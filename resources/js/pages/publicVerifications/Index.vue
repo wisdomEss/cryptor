@@ -17,7 +17,7 @@ import {
 } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import { formatDateTime, t } from '@/lib/i18n';
+import { formatDateTime, signatureStatusLabel, t } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/utils';
 import publicApiRoutes from '@/routes/api/public';
 import pkiRoutes from '@/routes/pki';
@@ -39,6 +39,7 @@ const verificationResult = ref<null | {
     message: string;
     details: {
         signature_valid: boolean;
+        signature_status?: string;
         document_integrity: boolean;
         signer: string;
         signed_at: string;
@@ -415,10 +416,12 @@ const getStatusBadge = (valid: boolean) => {
                                     "
                                 >
                                     {{
-                                        verificationResult.details
-                                            .signature_valid
-                                            ? $t('Valid')
-                                            : $t('Invalid')
+                                        signatureStatusLabel(
+                                            verificationResult.details
+                                                .signature_valid,
+                                            verificationResult.details
+                                                .signature_status,
+                                        )
                                     }}
                                 </span>
                             </div>

@@ -305,4 +305,68 @@ class PublicVerificationTest extends TestCase
         $this->assertSame('198.51.100.7', $fresh->verifier_ip);
         $this->assertSame('VerificateurOrigine', $fresh->verifier_user_agent);
     }
+
+    public function test_a_revoked_signature_is_never_reported_valid_by_upload_or_by_token(): void
+    {
+        [$user, , $signature] = $this->signDocument('contrat révoqué');
+
+        // Vérifiée une première fois quand elle est encore valide : le token sera rejoué après.
+        $token = $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat révoqué'),
+        ])->assertJsonPath('success', true)->json('token');
+
+        // Révocation par le signataire, par la route réelle.
+        $this->actingAs($user)->post(route('signatures.revoke', $signature), ['revocation_reason' => 'erreur de destinataire']);
+        auth()->logout();
+        $this->assertNotNull($signature->fresh()->revoked_at);
+
+        $expected = 'This signature has been revoked by its signer: it must no longer be trusted.';
+
+        // Par fichier : invalide et révoquée, mais le document, lui, n'a pas été modifié.
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat révoqué'),
+        ])->assertOk()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', $expected)
+            ->assertJsonPath('details.signature_valid', false)
+            ->assertJsonPath('details.signature_status', 'revoked')
+            ->assertJsonPath('details.document_integrity', true)
+            ->assertJsonMissing(['erreur de destinataire']);
+
+        // Par token (lien partagé avant la révocation) : même verdict.
+        $this->postJson(route('api.public.verify'), ['token' => $token])
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', $expected)
+            ->assertJsonPath('details.signature_status', 'revoked')
+            ->assertJsonPath('details.document_integrity', true);
+
+        // Page connectée de vérification : même service, même verdict.
+        $this->actingAs($user)->post(route('verifications.store'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat révoqué'),
+        ])->assertInertia(fn ($page) => $page
+            ->where('verificationResult.success', false)
+            ->where('verificationResult.details.signature_status', 'revoked'));
+    }
+
+    public function test_an_expired_signature_is_reported_as_expired(): void
+    {
+        [, , $signature] = $this->signDocument('contrat expiré');
+        $signature->file->update(['expires_at' => now()->subDay()]);
+
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat expiré'),
+        ])->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'This signature has expired: it is no longer valid.')
+            ->assertJsonPath('details.signature_status', 'expired')
+            ->assertJsonPath('details.document_integrity', true);
+    }
+
+    public function test_a_valid_signature_reports_its_status(): void
+    {
+        $this->signDocument('contrat valide');
+
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat valide'),
+        ])->assertJsonPath('success', true)->assertJsonPath('details.signature_status', 'valid');
+    }
 }

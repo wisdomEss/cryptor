@@ -35,6 +35,8 @@ class SignatureVerifier
         'modified_and_invalid' => 'The document has been modified and the signature is invalid.',
         'modified' => 'The document has been modified since it was signed.',
         'invalid' => 'The signature is invalid or has been tampered with.',
+        'revoked' => 'This signature has been revoked by its signer: it must no longer be trusted.',
+        'expired' => 'This signature has expired: it is no longer valid.',
         'failed' => 'Verification failed.',
         'no_signature' => 'No signature found for this document.',
         'unknown_document' => 'This document is not recognised: it was not signed on this platform, or it has been modified since it was signed. To verify an external signature, attach its signature file (.p7s).',
@@ -89,16 +91,39 @@ class SignatureVerifier
         return SignatureVerification::create($attributes);
     }
 
-    /** Message de synthèse d'une vérification de document interne. */
-    public function message(bool $success, bool $documentIntegrity, bool $signatureValid): string
+    /**
+     * Message de synthèse d'une vérification de document interne. Une signature révoquée ou
+     * expirée l'emporte sur tout le reste : c'est la première chose que le lecteur doit savoir.
+     */
+    public function message(bool $success, bool $documentIntegrity, bool $signatureValid, ?string $status = null): string
     {
         return $this->text(match (true) {
+            $status === 'revoked' => 'revoked',
+            $status === 'expired' => 'expired',
             $success => 'authentic',
             ! $documentIntegrity && ! $signatureValid => 'modified_and_invalid',
             ! $documentIntegrity => 'modified',
             ! $signatureValid => 'invalid',
             default => 'failed',
         });
+    }
+
+    /**
+     * État de la signature indépendant de la cryptographie : `revoked` (révoquée par le
+     * signataire), `expired` (durée de validité choisie à la signature dépassée) ou `valid`.
+     * Une signature mathématiquement correcte mais révoquée ou expirée n'est **pas** valide.
+     */
+    public function signatureStatus(Signature $signature): string
+    {
+        if ($signature->revoked_at !== null || $signature->validation_status === 'revoked') {
+            return 'revoked';
+        }
+
+        if ($signature->file?->is_expired) {
+            return 'expired';
+        }
+
+        return 'valid';
     }
 
     /** Retrouve un document déjà signé dans le système à partir de son empreinte SHA-256. */
@@ -110,7 +135,7 @@ class SignatureVerifier
     /**
      * Vérifie un document connu du système et journalise la vérification.
      *
-     * @return array{verification: SignatureVerification, signature: Signature, success: bool, document_integrity: bool, signature_valid: bool, key_valid: bool, certificate_trust: string, timestamp: array}
+     * @return array{verification: SignatureVerification, signature: Signature, success: bool, document_integrity: bool, signature_valid: bool, signature_status: string, key_valid: bool, certificate_trust: string, timestamp: array}
      */
     public function verifyInternal(
         FileSigned $fileSigned,
@@ -131,9 +156,13 @@ class SignatureVerifier
             throw new UserFacingException($this->text('no_signature'));
         }
 
+        $signature->setRelation('file', $fileSigned);
+        $status = $this->signatureStatus($signature);
+
         $currentHash = hash_file('sha256', $file->getRealPath());
         $documentIntegrity = hash_equals($fileSigned->file_hash, $currentHash);
-        $signatureValid = $this->verifySignatureFile($signature, $file->getRealPath());
+        // La cryptographie seule ne suffit pas : une signature révoquée ou expirée est invalide.
+        $signatureValid = $status === 'valid' && $this->verifySignatureFile($signature, $file->getRealPath());
         $keyValid = (bool) ($signature->keyPair && $signature->keyPair->isValid());
         $success = $documentIntegrity && $signatureValid && $keyValid;
 
@@ -152,6 +181,7 @@ class SignatureVerifier
             'verification_details' => [
                 'document_integrity' => $documentIntegrity,
                 'signature_valid' => $signatureValid,
+                'signature_status' => $status,
                 'key_valid' => $keyValid,
                 'certificate_trust' => $certificateTrust,
                 'timestamp' => $timestamp,
@@ -172,6 +202,7 @@ class SignatureVerifier
             'success' => $success,
             'document_integrity' => $documentIntegrity,
             'signature_valid' => $signatureValid,
+            'signature_status' => $status,
             'key_valid' => $keyValid,
             'certificate_trust' => $certificateTrust,
             'timestamp' => $timestamp,
@@ -331,15 +362,25 @@ class SignatureVerifier
      * Sert la vérification publique par token, qui ne doit pas se contenter du drapeau
      * `is_valid` enregistré en base (il est posé à la main par le signataire).
      *
-     * @return array{signature_valid: bool, document_integrity: bool, recomputed: bool}
+     * @return array{signature_valid: bool, document_integrity: bool, recomputed: bool, status: string}
      */
     public function recheck(Signature $signature): array
     {
-        // Une signature révoquée est invalide, quoi que disent les empreintes.
-        if ($signature->revoked_at !== null || $signature->validation_status === 'revoked') {
-            return ['signature_valid' => false, 'document_integrity' => false, 'recomputed' => true];
+        $status = $this->signatureStatus($signature);
+        $result = $this->recompute($signature);
+
+        // Révoquée ou expirée : invalide, quoi que dise la cryptographie. L'intégrité du
+        // document, elle, reste celle mesurée (dire « document modifié » serait faux).
+        if ($status !== 'valid') {
+            $result['signature_valid'] = false;
         }
 
+        return $result + ['status' => $status];
+    }
+
+    /** @return array{signature_valid: bool, document_integrity: bool, recomputed: bool} */
+    private function recompute(Signature $signature): array
+    {
         $file = $signature->file;
         $path = $file?->getRawOriginal('file_path');
 

@@ -585,6 +585,8 @@
     "This is a secure area of the application. Please confirm your password before continuing.": "Cette partie de l'application est protégée. Confirmez votre mot de passe pour continuer.",
     "This key has no certificate to export.": "Cette clé n'a pas de certificat à exporter.",
     "This password reset link will expire in :count minutes.": "Ce lien de réinitialisation expirera dans :count minutes.",
+    "This signature has been revoked by its signer: it must no longer be trusted.": "Cette signature a été révoquée par son signataire : elle ne doit plus être considérée comme fiable.",
+    "This signature has expired: it is no longer valid.": "Cette signature a expiré : elle n'est plus valide.",
     "This signature is invalid.": "Cette signature est invalide.",
     "This signature was revoked on :date.": "Cette signature a été révoquée le :date.",
     "This token does not exist in our system.": "Ce jeton n'existe pas dans notre système.",

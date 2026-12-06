@@ -202,9 +202,10 @@ class VerificationController extends Controller
 
         return [
             'success' => $r['success'],
-            'message' => $this->verifier->message($r['success'], $r['document_integrity'], $r['signature_valid']),
+            'message' => $this->verifier->message($r['success'], $r['document_integrity'], $r['signature_valid'], $r['signature_status']),
             'details' => [
                 'signature_valid' => $r['signature_valid'],
+                'signature_status' => $r['signature_status'],
                 'document_integrity' => $r['document_integrity'],
                 'certificate_trust' => $r['certificate_trust'],
                 'timestamp' => $r['timestamp'],

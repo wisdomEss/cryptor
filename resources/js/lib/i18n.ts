@@ -125,3 +125,19 @@ export function verificationTypeLabel(type: string): string {
 
     return labels[type] ?? type;
 }
+
+/**
+ * Libellé de l'état d'une signature vérifiée : « Révoquée » ou « Expirée » quand le serveur
+ * l'indique (`signature_status`), sinon « Valide » / « Invalide ».
+ */
+export function signatureStatusLabel(valid: boolean, status?: string): string {
+    if (status === 'revoked') {
+        return t('Revoked');
+    }
+
+    if (status === 'expired') {
+        return t('Expired');
+    }
+
+    return valid ? t('Valid') : t('Invalid');
+}
