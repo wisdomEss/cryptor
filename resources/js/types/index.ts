@@ -10,6 +10,7 @@ export type AppPageProps<
     name: string;
     locale: string;
     locales: Record<string, string>;
+    contact: { email: string; location: string | null } | null;
     auth: Auth;
     sidebarOpen: boolean;
     [key: string]: unknown;

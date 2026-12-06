@@ -26,7 +26,10 @@ import { dashboard, login, register } from '@/routes';
 import publicApiRoutes from '@/routes/api/public';
 import verificationRoutes from '@/routes/verifications';
 
-const props = defineProps<{ initialToken?: string | null }>();
+const props = defineProps<{
+    initialToken?: string | null;
+    contact?: { email: string; location: string | null } | null;
+}>();
 
 // États
 const selectedFile = ref<File | null>(null);
@@ -361,10 +364,11 @@ const getStatusBadge = (valid: boolean) => {
                         {{ $t('Features') }}
                     </Link>
                     <Link
+                        v-if="contact"
                         href="/#contact"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
                     >
-                        Contact
+                        {{ $t('Contact') }}
                     </Link>
                 </div>
 

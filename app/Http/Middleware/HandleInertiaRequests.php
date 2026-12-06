@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PublicContact;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,8 @@ class HandleInertiaRequests extends Middleware
             // Langue courante (fixée par SetLocale) et langues proposées dans le sélecteur.
             'locale' => app()->getLocale(),
             'locales' => config('cryptor.locales'),
+            // Coordonnées de contact de l'instance (CRYPTOR_CONTACT_*), null si non configurées.
+            'contact' => PublicContact::toArray(),
             // Seuls les champs réellement affichés (en-tête, page profil) : partager le modèle
             // entier envoyait à chaque page le rôle, le téléphone, les préférences, le nombre
             // d'échecs de connexion et la date de verrouillage du compte.

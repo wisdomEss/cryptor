@@ -130,6 +130,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Contact affiché sur les pages publiques
+    |--------------------------------------------------------------------------
+    |
+    | Vide par défaut : sans adresse e-mail valide, la section Contact de la page
+    | d'accueil (et ses liens) n'est pas affichée. Le lieu est un texte libre.
+    |
+    */
+    'contact' => [
+        'email' => env('CRYPTOR_CONTACT_EMAIL', ''),
+        'location' => env('CRYPTOR_CONTACT_LOCATION', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Sources supplémentaires de la Content-Security-Policy (production)
     |--------------------------------------------------------------------------
     |

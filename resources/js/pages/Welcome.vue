@@ -19,7 +19,11 @@ import { t } from '@/lib/i18n';
 import { dashboard, login, register } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
 
-defineProps<{ canRegister: boolean }>();
+defineProps<{
+    canRegister: boolean;
+    /** Coordonnées configurées sur le serveur (CRYPTOR_CONTACT_*), absentes par défaut. */
+    contact: { email: string; location: string | null } | null;
+}>();
 
 const isMenuOpen = ref(false);
 
@@ -97,6 +101,7 @@ const features = computed(() => [
                         >{{ $t('Features') }}</a
                     >
                     <a
+                        v-if="contact"
                         href="#contact"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
                         >{{ $t('Contact') }}</a
@@ -468,7 +473,7 @@ const features = computed(() => [
         </section>
 
         <!-- ================= CONTACT ================= -->
-        <section id="contact" class="px-4 py-20">
+        <section v-if="contact" id="contact" class="px-4 py-20">
             <div class="mx-auto grid max-w-6xl gap-12 md:grid-cols-2">
                 <!-- Infos -->
                 <div>
@@ -488,48 +493,38 @@ const features = computed(() => [
                     <div
                         class="mt-8 space-y-4 text-gray-600 dark:text-gray-300"
                     >
-                        <div class="flex items-center gap-3">
+                        <a
+                            :href="`mailto:${contact.email}`"
+                            class="flex items-center gap-3 hover:text-black dark:hover:text-white"
+                        >
                             <Mail class="h-5 w-5" />
-                            ewisdommoukpe@gmail.com
-                        </div>
+                            {{ contact.email }}
+                        </a>
 
-                        <div class="flex items-center gap-3">
+                        <div
+                            v-if="contact.location"
+                            class="flex items-center gap-3"
+                        >
                             <MapPin class="h-5 w-5" />
-                            {{ $t('Morocco') }}
+                            {{ contact.location }}
                         </div>
                     </div>
                 </div>
 
-                <!-- Formulaire -->
+                <!-- Écrire : ouvre la messagerie du visiteur (aucun message ne transite par le serveur) -->
                 <div
-                    class="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
+                    class="flex flex-col items-start justify-center gap-4 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
                 >
-                    <form class="space-y-4">
-                        <input
-                            type="text"
-                            :placeholder="$t('Name')"
-                            class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700"
-                        />
-
-                        <input
-                            type="email"
-                            :placeholder="$t('Email')"
-                            class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700"
-                        />
-
-                        <textarea
-                            rows="4"
-                            :placeholder="$t('Message')"
-                            class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700"
-                        ></textarea>
-
-                        <button
-                            type="submit"
-                            class="w-full rounded-lg bg-gray-900 py-2 text-white dark:bg-white dark:text-black"
-                        >
-                            {{ $t('Send') }}
-                        </button>
-                    </form>
+                    <p class="text-gray-600 dark:text-gray-300">
+                        {{ $t('Write to us from your usual email client.') }}
+                    </p>
+                    <a
+                        :href="`mailto:${contact.email}`"
+                        class="inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-white dark:bg-white dark:text-black"
+                    >
+                        <Mail class="h-4 w-4" />
+                        {{ $t('Send an email') }}
+                    </a>
                 </div>
             </div>
         </section>
@@ -539,7 +534,7 @@ const features = computed(() => [
             class="mt-auto border-t border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-900"
         >
             <div
-                class="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-sm md:grid-cols-4"
+                class="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-sm md:grid-cols-3"
             >
                 <div>
                     <div class="mb-4 flex items-center gap-2">
@@ -570,27 +565,8 @@ const features = computed(() => [
                                 $t('Verify a document')
                             }}</Link>
                         </li>
-                        <li>
+                        <li v-if="contact">
                             <a href="#contact">{{ $t('Contact') }}</a>
-                        </li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h4
-                        class="mb-3 font-semibold text-gray-900 dark:text-white"
-                    >
-                        {{ $t('Legal') }}
-                    </h4>
-                    <ul class="space-y-2 text-gray-600 dark:text-gray-400">
-                        <li>
-                            <a href="#">{{ $t('Legal notice') }}</a>
-                        </li>
-                        <li>
-                            <a href="#">{{ $t('Privacy policy') }}</a>
-                        </li>
-                        <li>
-                            <a href="#">{{ $t('Terms of use') }}</a>
                         </li>
                     </ul>
                 </div>

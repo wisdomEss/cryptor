@@ -1,6 +1,6 @@
 <!-- resources/js/layouts/AppSidebar.vue -->
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     LayoutGrid,
     KeyRound,
@@ -103,13 +103,21 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
 ]);
 
-const footerNavItems = computed<NavItem[]>(() => [
-    {
-        title: t('Contact Us'),
-        href: 'mailto:ewisdommoukpe@gmail.com',
-        icon: MessageCircle,
-    },
-]);
+// Lien de contact seulement si l'instance a configuré une adresse (CRYPTOR_CONTACT_EMAIL).
+const page = usePage();
+const footerNavItems = computed<NavItem[]>(() => {
+    const contact = page.props.contact;
+
+    return contact
+        ? [
+              {
+                  title: t('Contact Us'),
+                  href: `mailto:${contact.email}`,
+                  icon: MessageCircle,
+              },
+          ]
+        : [];
+});
 </script>
 
 <template>
