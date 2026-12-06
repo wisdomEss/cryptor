@@ -1,7 +1,6 @@
 <!-- resources/js/pages/Signatures/Show.vue -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     FileSignature,
     Shield,
@@ -32,8 +31,6 @@ import {
     Ban,
 } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -74,14 +71,12 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import fileRoutes from '@/routes/files';
+import keyRoutes from '@/routes/keys';
+import signatureRoutes from '@/routes/signatures';
+import verificationRoutes from '@/routes/verifications';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface Signature {
     id: number;
@@ -160,15 +155,15 @@ const validateForm = useForm({
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Signatures',
-        href: route('signatures.index'),
+        href: signatureRoutes.index.url(),
     },
     {
         title: `Signature #${props.signature.id}`,
-        href: route('signatures.show', props.signature.id),
+        href: signatureRoutes.show.url(props.signature.id),
     },
 ];
 
@@ -178,16 +173,16 @@ const copyToClipboard = (text: string) => {
 
 // Fichier .p7s (CMS détaché en DER) servi par le backend.
 const downloadSignature = () => {
-    window.location.href = route('signatures.download', props.signature.id);
+    window.location.href = signatureRoutes.download.url(props.signature.id);
 };
 
 const downloadDocument = () => {
-    window.open(route('files.download', props.signature.file.id), '_blank');
+    window.open(fileRoutes.download.url(props.signature.file.id), '_blank');
 };
 
 const handleRevoke = () => {
     isRevoking.value = true;
-    revokeForm.post(route('signatures.revoke', props.signature.id), {
+    revokeForm.post(signatureRoutes.revoke.url(props.signature.id), {
         onSuccess: () => {
             showRevokeDialog.value = false;
             revokeForm.reset();
@@ -203,7 +198,7 @@ const handleRevoke = () => {
 
 const handleValidate = () => {
     isValidating.value = true;
-    validateForm.put(route('signatures.update', props.signature.id), {
+    validateForm.put(signatureRoutes.update.url(props.signature.id), {
         onSuccess: () => {
             showValidateDialog.value = false;
             validateForm.reset();
@@ -352,7 +347,7 @@ const canRevoke = computed(() => {
             <!-- Header avec navigation -->
             <div class="flex items-center gap-4">
                 <Button variant="ghost" size="icon" as-child>
-                    <Link :href="route('signatures.index')">
+                    <Link :href="signatureRoutes.index.url()">
                         <ChevronLeft class="h-4 w-4" />
                     </Link>
                 </Button>
@@ -406,8 +401,10 @@ const canRevoke = computed(() => {
                     <Button variant="outline" as-child>
                         <Link
                             :href="
-                                route('verifications.create', {
-                                    signature_id: signature.id,
+                                verificationRoutes.create.url({
+                                    query: {
+                                        signature_id: signature.id,
+                                    },
                                 })
                             "
                         >
@@ -922,8 +919,7 @@ const canRevoke = computed(() => {
                                 <Button variant="outline" as-child>
                                     <Link
                                         :href="
-                                            route(
-                                                'keys.show',
+                                            keyRoutes.show.url(
                                                 signature.key_pair.id,
                                             )
                                         "
@@ -1047,8 +1043,10 @@ const canRevoke = computed(() => {
                             <Button as-child class="w-full">
                                 <Link
                                     :href="
-                                        route('verifications.create', {
-                                            signature_id: signature.id,
+                                        verificationRoutes.create.url({
+                                            query: {
+                                                signature_id: signature.id,
+                                            },
                                         })
                                     "
                                 >

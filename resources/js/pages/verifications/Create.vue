@@ -1,7 +1,6 @@
 <!-- resources/js/pages/verifications/Create.vue -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     ShieldCheck,
     Upload,
@@ -19,8 +18,6 @@ import {
     Fingerprint,
 } from 'lucide-vue-next';
 import { ref } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,14 +43,10 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { absoluteUrl } from '@/lib/utils';
+import { dashboard } from '@/routes';
+import verificationRoutes from '@/routes/verifications';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface Signature {
     id: number;
@@ -69,7 +62,7 @@ defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Verification',
@@ -77,7 +70,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
     {
         title: 'Verify File',
-        href: route('verifications.create'),
+        href: verificationRoutes.create.url(),
     },
 ];
 
@@ -171,7 +164,7 @@ const submit = () => {
         }
     }, 300);
 
-    form.post(route('verifications.store'), {
+    form.post(verificationRoutes.store.url(), {
         onSuccess: (page) => {
             console.log(page.props);
             clearInterval(interval);
@@ -254,7 +247,7 @@ const formatDate = (date: string) => {
                 </div>
                 <div class="flex gap-2">
                     <Button variant="outline" as-child>
-                        <Link :href="route('verifications.index')">
+                        <Link :href="verificationRoutes.index.url()">
                             <History class="mr-2 h-4 w-4" />
                             History
                         </Link>
@@ -584,8 +577,10 @@ const formatDate = (date: string) => {
                                 class="flex cursor-pointer items-center justify-between rounded-lg p-2 hover:bg-muted/50"
                                 @click="
                                     $inertia.visit(
-                                        route('verifications.create', {
-                                            signature_id: sig.id,
+                                        verificationRoutes.create.url({
+                                            query: {
+                                                signature_id: sig.id,
+                                            },
                                         }),
                                     )
                                 "
@@ -794,9 +789,13 @@ const formatDate = (date: string) => {
                                     class="flex-1 overflow-auto rounded bg-background p-2 text-xs"
                                 >
                                     {{
-                                        route('verifications.public', {
-                                            token: verificationResult.token,
-                                        })
+                                        absoluteUrl(
+                                            verificationRoutes.public.url({
+                                                query: {
+                                                    token: verificationResult.token,
+                                                },
+                                            }),
+                                        )
                                     }}
                                 </code>
                                 <Button
@@ -804,9 +803,13 @@ const formatDate = (date: string) => {
                                     size="sm"
                                     @click="
                                         copyToClipboard(
-                                            route('verifications.public', {
-                                                token: verificationResult.token,
-                                            }),
+                                            absoluteUrl(
+                                                verificationRoutes.public.url({
+                                                    query: {
+                                                        token: verificationResult.token,
+                                                    },
+                                                }),
+                                            ),
                                         )
                                     "
                                 >
@@ -833,8 +836,7 @@ const formatDate = (date: string) => {
                             >
                                 <Link
                                     :href="
-                                        route(
-                                            'verifications.show',
+                                        verificationRoutes.show.url(
                                             verificationResult.verification_id,
                                         )
                                     "

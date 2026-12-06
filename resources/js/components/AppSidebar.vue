@@ -1,7 +1,6 @@
 <!-- resources/js/layouts/AppSidebar.vue -->
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     LayoutGrid,
@@ -13,8 +12,6 @@ import {
     Signature,
     MessageCircle,
 } from 'lucide-vue-next';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -28,21 +25,17 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
+import signatureRoutes from '@/routes/signatures';
+import verificationRoutes from '@/routes/verifications';
 import { type NavItem } from '@/types';
 import AppLogo from './AppLogo.vue';
-
-// Configuration Ziggy
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
         icon: LayoutGrid,
     },
 
@@ -54,17 +47,17 @@ const mainNavItems: NavItem[] = [
         children: [
             {
                 title: 'My Keys',
-                href: route('keys.index'),
+                href: keyRoutes.index.url(),
                 icon: KeyRound,
             },
             {
                 title: 'Create Key',
-                href: route('keys.create'),
+                href: keyRoutes.create.url(),
                 icon: Upload,
             },
             // {
             //     title: 'Revoked Keys',
-            //     href: route('keys.revoked'),
+            //     href: keyRoutes.revoked.url(),
             //     icon: Ban,
             // },
         ],
@@ -78,12 +71,12 @@ const mainNavItems: NavItem[] = [
         children: [
             {
                 title: 'My Signatures',
-                href: route('signatures.index'),
+                href: signatureRoutes.index.url(),
                 icon: PenTool,
             },
             {
                 title: 'Sign',
-                href: route('signatures.create'),
+                href: signatureRoutes.create.url(),
                 icon: Signature,
             },
         ],
@@ -97,12 +90,12 @@ const mainNavItems: NavItem[] = [
         children: [
             {
                 title: 'History',
-                href: route('verifications.index'),
+                href: verificationRoutes.index.url(),
                 icon: History,
             },
             {
                 title: 'Verify File',
-                href: route('verifications.create'),
+                href: verificationRoutes.create.url(),
                 icon: ShieldCheck,
             },
         ],
@@ -129,7 +122,7 @@ const footerNavItems: NavItem[] = [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="route('dashboard')">
+                        <Link :href="dashboard.url()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

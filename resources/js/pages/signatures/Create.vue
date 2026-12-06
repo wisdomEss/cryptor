@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     FileSignature,
     Upload,
@@ -21,8 +20,6 @@ import {
     FileSpreadsheet,
 } from 'lucide-vue-next';
 import { ref, computed, watch } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -58,14 +55,10 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
+import signatureRoutes from '@/routes/signatures';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface KeyPair {
     id: number;
@@ -83,15 +76,15 @@ const props = defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Signatures',
-        href: route('signatures.index'),
+        href: signatureRoutes.index.url(),
     },
     {
         title: 'Sign Document',
-        href: route('signatures.create'),
+        href: signatureRoutes.create.url(),
     },
 ];
 
@@ -286,7 +279,7 @@ const removeFile = () => {
 };
 
 const submit = () => {
-    form.post(route('signatures.store'), {
+    form.post(signatureRoutes.store.url(), {
         onSuccess: () => {
             form.reset();
             selectedFile.value = null;
@@ -338,7 +331,7 @@ const fileCategoryIcon = computed(() => {
                     </p>
                 </div>
                 <Button variant="outline" as-child>
-                    <Link :href="route('signatures.index')">
+                    <Link :href="signatureRoutes.index.url()">
                         <X class="mr-2 h-4 w-4" />
                         Cancel
                     </Link>
@@ -910,7 +903,7 @@ const fileCategoryIcon = computed(() => {
                                         You need to generate a key pair first
                                     </p>
                                     <Button as-child>
-                                        <Link :href="route('keys.create')">
+                                        <Link :href="keyRoutes.create.url()">
                                             Generate Key
                                         </Link>
                                     </Button>
@@ -993,7 +986,7 @@ const fileCategoryIcon = computed(() => {
                                     as-child
                                     class="w-full"
                                 >
-                                    <Link :href="route('keys.create')">
+                                    <Link :href="keyRoutes.create.url()">
                                         + Generate New Key
                                     </Link>
                                 </Button>

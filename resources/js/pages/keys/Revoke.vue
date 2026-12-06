@@ -1,10 +1,7 @@
 <!-- resources/js/pages/keys/Revoke.vue -->
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import { Ban, Copy, Eye, KeyRound } from 'lucide-vue-next';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import Pagination, { type PaginationMeta } from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -25,14 +22,9 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface RevokedKey {
     id: number;
@@ -49,9 +41,9 @@ const props = defineProps<{
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: route('dashboard') },
-    { title: 'My Keys', href: route('keys.index') },
-    { title: 'Revoked', href: route('keys.revoked') },
+    { title: 'Dashboard', href: dashboard.url() },
+    { title: 'My Keys', href: keyRoutes.index.url() },
+    { title: 'Revoked', href: keyRoutes.revoked.url() },
 ];
 
 const copyToClipboard = (text: string) => {
@@ -155,7 +147,7 @@ const copyToClipboard = (text: string) => {
                                 <TableCell class="text-right">
                                     <Button variant="ghost" size="sm" as-child>
                                         <Link
-                                            :href="route('keys.show', key.id)"
+                                            :href="keyRoutes.show.url(key.id)"
                                         >
                                             <Eye class="mr-2 h-4 w-4" />
                                             View

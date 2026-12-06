@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         // Derrière un proxy qui termine le TLS, la requête arrive en HTTP : sans cela, toutes les
-        // URLs générées (assets Vite, routes Ziggy) seraient en http:// et bloquées par le navigateur.
+        // URLs générées (assets Vite, liens, redirections) seraient en http:// et bloquées par le navigateur.
         if (config('cryptor.force_https')) {
             URL::forceScheme('https');
         }

@@ -18,7 +18,7 @@ class SecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         // Nonce CSP : appliqué automatiquement aux balises Vite, et utilisé à la main
-        // dans app.blade.php pour les scripts inline (Ziggy, thème sombre).
+        // dans app.blade.php pour les scripts inline (thème sombre).
         $nonce = Vite::useCspNonce();
 
         $response = $next($request);

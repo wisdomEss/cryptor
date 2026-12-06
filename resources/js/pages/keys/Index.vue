@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     KeyRound,
     Plus,
@@ -14,8 +13,6 @@ import {
     MoreHorizontal,
     Upload,
 } from 'lucide-vue-next';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import Pagination, { type PaginationMeta } from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -50,15 +47,10 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
+import { form as keyImportForm } from '@/routes/keys/import';
 import { type BreadcrumbItem } from '@/types';
-
-// Configuration Ziggy
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface Key {
     id: number;
@@ -88,11 +80,11 @@ const props = defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'My Keys',
-        href: route('keys.index'),
+        href: keyRoutes.index.url(),
     },
 ];
 
@@ -168,13 +160,13 @@ const getStatusBadge = (key: Key) => {
                 </div>
                 <div class="flex gap-2">
                     <Button variant="outline" as-child>
-                        <Link :href="route('keys.import.form')">
+                        <Link :href="keyImportForm.url()">
                             <Upload class="mr-2 h-4 w-4" />
                             Import backup
                         </Link>
                     </Button>
                     <Button as-child>
-                        <Link :href="route('keys.create')">
+                        <Link :href="keyRoutes.create.url()">
                             <Plus class="mr-2 h-4 w-4" />
                             Generate New Key
                         </Link>
@@ -282,7 +274,7 @@ const getStatusBadge = (key: Key) => {
                                             as-child
                                             class="mt-2"
                                         >
-                                            <Link :href="route('keys.create')"
+                                            <Link :href="keyRoutes.create.url()"
                                                 >Generate your first key</Link
                                             >
                                         </Button>
@@ -404,8 +396,7 @@ const getStatusBadge = (key: Key) => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'keys.show',
+                                                        keyRoutes.show.url(
                                                             key.id,
                                                         )
                                                     "
@@ -418,8 +409,7 @@ const getStatusBadge = (key: Key) => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'keys.download',
+                                                        keyRoutes.download.url(
                                                             key.id,
                                                         )
                                                     "
@@ -437,8 +427,7 @@ const getStatusBadge = (key: Key) => {
                                             >
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'keys.set-default',
+                                                        keyRoutes.setDefault.url(
                                                             key.id,
                                                         )
                                                     "

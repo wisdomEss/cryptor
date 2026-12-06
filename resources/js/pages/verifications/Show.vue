@@ -1,7 +1,6 @@
 <!-- resources/js/pages/verifications/Show.vue -->
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     ShieldCheck,
     FileText,
@@ -23,8 +22,6 @@ import {
     History,
 } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -46,14 +43,11 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { absoluteUrl } from '@/lib/utils';
+import { dashboard } from '@/routes';
+import signatureRoutes from '@/routes/signatures';
+import verificationRoutes from '@/routes/verifications';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 // Interface pour Signature basée sur la migration
 interface Signature {
@@ -148,7 +142,7 @@ const props = defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Verification',
@@ -156,11 +150,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
     {
         title: 'History',
-        href: route('verifications.index'),
+        href: verificationRoutes.index.url(),
     },
     {
         title: `Verification #${props.verification.id}`,
-        href: route('verifications.show', props.verification.id),
+        href: verificationRoutes.show.url(props.verification.id),
     },
 ];
 
@@ -351,7 +345,7 @@ const safeTimestampAuthority = computed(
             <!-- Header avec navigation -->
             <div class="flex items-center gap-4">
                 <Button variant="ghost" size="icon" as-child>
-                    <Link :href="route('verifications.index')">
+                    <Link :href="verificationRoutes.index.url()">
                         <ChevronLeft class="h-4 w-4" />
                     </Link>
                 </Button>
@@ -387,9 +381,13 @@ const safeTimestampAuthority = computed(
                         variant="outline"
                         @click="
                             copyToClipboard(
-                                route('verifications.public', {
-                                    token: safeToken,
-                                }),
+                                absoluteUrl(
+                                    verificationRoutes.public.url({
+                                        query: {
+                                            token: safeToken,
+                                        },
+                                    }),
+                                ),
                             )
                         "
                     >
@@ -398,7 +396,7 @@ const safeTimestampAuthority = computed(
                     </Button>
 
                     <Button as-child>
-                        <Link :href="route('verifications.create')">
+                        <Link :href="verificationRoutes.create.url()">
                             <ShieldCheck class="mr-2 h-4 w-4" />
                             New Verification
                         </Link>
@@ -749,9 +747,13 @@ const safeTimestampAuthority = computed(
                                     class="flex-1 overflow-auto text-xs break-all"
                                 >
                                     {{
-                                        route('verifications.public', {
-                                            token: safeToken,
-                                        })
+                                        absoluteUrl(
+                                            verificationRoutes.public.url({
+                                                query: {
+                                                    token: safeToken,
+                                                },
+                                            }),
+                                        )
                                     }}
                                 </code>
                                 <Button
@@ -759,9 +761,13 @@ const safeTimestampAuthority = computed(
                                     size="sm"
                                     @click="
                                         copyToClipboard(
-                                            route('verifications.public', {
-                                                token: safeToken,
-                                            }),
+                                            absoluteUrl(
+                                                verificationRoutes.public.url({
+                                                    query: {
+                                                        token: safeToken,
+                                                    },
+                                                }),
+                                            ),
                                         )
                                     "
                                     class="shrink-0"
@@ -1034,7 +1040,7 @@ const safeTimestampAuthority = computed(
                     class="flex flex-col justify-between gap-2 p-4 sm:flex-row"
                 >
                     <Button variant="outline" as-child class="w-full sm:w-auto">
-                        <Link :href="route('verifications.index')">
+                        <Link :href="verificationRoutes.index.url()">
                             <History class="mr-2 h-4 w-4" />
                             Back to History
                         </Link>
@@ -1049,8 +1055,7 @@ const safeTimestampAuthority = computed(
                         >
                             <Link
                                 :href="
-                                    route(
-                                        'signatures.show',
+                                    signatureRoutes.show.url(
                                         verification.signature_id,
                                     )
                                 "
@@ -1062,8 +1067,11 @@ const safeTimestampAuthority = computed(
                         <Button as-child class="w-full sm:w-auto">
                             <Link
                                 :href="
-                                    route('verifications.create', {
-                                        signature_id: verification.signature_id,
+                                    verificationRoutes.create.url({
+                                        query: {
+                                            signature_id:
+                                                verification.signature_id,
+                                        },
                                     })
                                 "
                             >

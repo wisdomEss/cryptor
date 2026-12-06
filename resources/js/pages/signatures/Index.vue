@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     FileSignature,
     Plus,
@@ -16,8 +15,6 @@ import {
     KeyRound,
     Archive,
 } from 'lucide-vue-next';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import Pagination, { type PaginationMeta } from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -41,14 +38,11 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
+import signatureRoutes from '@/routes/signatures';
+import verificationRoutes from '@/routes/verifications';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface Signature {
     id: number;
@@ -86,8 +80,8 @@ const props = defineProps<{
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: route('dashboard') },
-    { title: 'Signatures', href: route('signatures.index') },
+    { title: 'Dashboard', href: dashboard.url() },
+    { title: 'Signatures', href: signatureRoutes.index.url() },
 ];
 
 const getStatusBadge = (signature: Signature) => {
@@ -181,7 +175,7 @@ const getTypeLabel = () => {
                     </p>
                 </div>
                 <Button as-child>
-                    <Link :href="route('signatures.create')">
+                    <Link :href="signatureRoutes.create.url()">
                         <Plus class="mr-2 h-4 w-4" />
                         Sign Document
                     </Link>
@@ -193,7 +187,7 @@ const getTypeLabel = () => {
                 <TabsList class="grid w-full grid-cols-4">
                     <TabsTrigger value="all" as-child>
                         <Link
-                            :href="route('signatures.index')"
+                            :href="signatureRoutes.index.url()"
                             class="flex items-center gap-2"
                         >
                             <FileSignature class="h-4 w-4" />
@@ -202,7 +196,7 @@ const getTypeLabel = () => {
                     </TabsTrigger>
                     <TabsTrigger value="pending" as-child>
                         <Link
-                            :href="route('signatures.pending')"
+                            :href="signatureRoutes.pending.url()"
                             class="flex items-center gap-2"
                         >
                             <Clock class="h-4 w-4" />
@@ -211,7 +205,7 @@ const getTypeLabel = () => {
                     </TabsTrigger>
                     <TabsTrigger value="revoked" as-child>
                         <Link
-                            :href="route('signatures.revoked')"
+                            :href="signatureRoutes.revoked.url()"
                             class="flex items-center gap-2"
                         >
                             <Archive class="h-4 w-4" />
@@ -220,7 +214,7 @@ const getTypeLabel = () => {
                     </TabsTrigger>
                     <TabsTrigger value="expired" as-child>
                         <Link
-                            :href="route('signatures.expired')"
+                            :href="signatureRoutes.expired.url()"
                             class="flex items-center gap-2"
                         >
                             <AlertCircle class="h-4 w-4" />
@@ -285,7 +279,7 @@ const getTypeLabel = () => {
                                         >
                                             <Link
                                                 :href="
-                                                    route('signatures.create')
+                                                    signatureRoutes.create.url()
                                                 "
                                                 >Sign your first document</Link
                                             >
@@ -410,8 +404,7 @@ const getTypeLabel = () => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'signatures.show',
+                                                        signatureRoutes.show.url(
                                                             signature.id,
                                                         )
                                                     "
@@ -424,11 +417,12 @@ const getTypeLabel = () => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'verifications.create',
+                                                        verificationRoutes.create.url(
                                                             {
-                                                                signature_id:
-                                                                    signature.id,
+                                                                query: {
+                                                                    signature_id:
+                                                                        signature.id,
+                                                                },
                                                             },
                                                         )
                                                     "
@@ -444,8 +438,7 @@ const getTypeLabel = () => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'keys.show',
+                                                        keyRoutes.show.url(
                                                             signature.key_pair
                                                                 .id,
                                                         )

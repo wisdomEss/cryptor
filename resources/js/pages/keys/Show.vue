@@ -1,7 +1,6 @@
 <!-- resources/js/pages/Keys/Show.vue -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     Calendar,
     AlertCircle,
@@ -25,8 +24,6 @@ import {
     History,
 } from 'lucide-vue-next';
 import { reactive, ref } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -67,15 +64,9 @@ import {
 } from '@/components/ui/tooltip';
 import { usePostDownload } from '@/composables/usePostDownload';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
-
-// Configuration Ziggy
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface KeyDetails {
     id: number;
@@ -107,15 +98,15 @@ const props = defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Keys',
-        href: route('keys.index'),
+        href: keyRoutes.index.url(),
     },
     {
         title: props.keyData.key_name,
-        href: route('keys.show', props.keyData.id),
+        href: keyRoutes.show.url(props.keyData.id),
     },
 ];
 
@@ -222,7 +213,7 @@ const getValidityStatus = () => {
 };
 
 const handleRevoke = () => {
-    revokeForm.post(route('keys.revoke', props.keyData.id), {
+    revokeForm.post(keyRoutes.revoke.url(props.keyData.id), {
         onSuccess: () => {
             showRevokeDialog.value = false;
             revokeForm.reset();
@@ -231,7 +222,7 @@ const handleRevoke = () => {
 };
 
 const handleDelete = () => {
-    useForm({}).delete(route('keys.destroy', props.keyData.id), {
+    useForm({}).delete(keyRoutes.destroy.url(props.keyData.id), {
         onSuccess: () => {
             showDeleteDialog.value = false;
         },
@@ -239,20 +230,20 @@ const handleDelete = () => {
 };
 
 const handleSetDefault = () => {
-    useForm({}).post(route('keys.set-default', props.keyData.id));
+    useForm({}).post(keyRoutes.setDefault.url(props.keyData.id));
 };
 
 const handleActivate = () => {
-    useForm({}).post(route('keys.activate', props.keyData.id));
+    useForm({}).post(keyRoutes.activate.url(props.keyData.id));
 };
 
 const handleDeactivate = () => {
-    useForm({}).post(route('keys.deactivate', props.keyData.id));
+    useForm({}).post(keyRoutes.deactivate.url(props.keyData.id));
 };
 
 const handleExportBackup = async () => {
     const ok = await backup.submit(
-        route('keys.export.backup', props.keyData.id),
+        keyRoutes.export.backup.url(props.keyData.id),
         backupForm,
         'key-backup.p12',
     );
@@ -278,7 +269,7 @@ const validityStatus = getValidityStatus();
             <div class="flex items-start justify-between">
                 <div class="flex items-center gap-4">
                     <Button variant="ghost" size="icon" as-child>
-                        <Link :href="route('keys.index')">
+                        <Link :href="keyRoutes.index.url()">
                             <ChevronLeft class="h-4 w-4" />
                         </Link>
                     </Button>
@@ -358,7 +349,7 @@ const validityStatus = getValidityStatus();
                         <!-- Download submenu -->
                         <DropdownMenuItem as-child>
                             <Link
-                                :href="route('keys.download', keyData.id)"
+                                :href="keyRoutes.download.url(keyData.id)"
                                 class="flex items-center"
                             >
                                 <Download class="mr-2 h-4 w-4" />
@@ -376,7 +367,7 @@ const validityStatus = getValidityStatus();
                         <!-- Export submenu -->
                         <DropdownMenuItem as-child>
                             <Link
-                                :href="route('keys.export.pem', keyData.id)"
+                                :href="keyRoutes.export.pem.url(keyData.id)"
                                 class="flex items-center"
                             >
                                 <FileKey class="mr-2 h-4 w-4" />
@@ -389,7 +380,7 @@ const validityStatus = getValidityStatus();
                             as-child
                         >
                             <Link
-                                :href="route('keys.export.ssh', keyData.id)"
+                                :href="keyRoutes.export.ssh.url(keyData.id)"
                                 class="flex items-center"
                             >
                                 <QrCode class="mr-2 h-4 w-4" />
@@ -629,7 +620,7 @@ const validityStatus = getValidityStatus();
                                 <Button variant="outline" size="icon" as-child>
                                     <Link
                                         :href="
-                                            route('keys.download', keyData.id)
+                                            keyRoutes.download.url(keyData.id)
                                         "
                                     >
                                         <Download class="h-4 w-4" />

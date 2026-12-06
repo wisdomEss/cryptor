@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import {
     Shield,
     KeyRound,
@@ -14,15 +14,8 @@ import {
     MapPin,
 } from 'lucide-vue-next';
 import { ref } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
+import { dashboard, login, register } from '@/routes';
+import verificationRoutes from '@/routes/verifications';
 
 defineProps<{ canRegister: boolean }>();
 
@@ -110,7 +103,7 @@ const features = [
 
                 <div class="hidden items-center gap-4 md:flex">
                     <Link
-                        :href="route('verifications.public')"
+                        :href="verificationRoutes.public.url()"
                         class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
                     >
                         Vérifier un document
@@ -118,7 +111,7 @@ const features = [
 
                     <template v-if="$page.props.auth?.user">
                         <Link
-                            :href="route('dashboard')"
+                            :href="dashboard.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
                             Dashboard
@@ -127,14 +120,14 @@ const features = [
 
                     <template v-else>
                         <Link
-                            :href="route('login')"
+                            :href="login.url()"
                             class="text-sm text-gray-600 dark:text-gray-300"
                         >
                             Se connecter
                         </Link>
                         <Link
                             v-if="canRegister"
-                            :href="route('register')"
+                            :href="register.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
                             S’enregistrer
@@ -165,7 +158,7 @@ const features = [
             <div class="mt-10 flex flex-wrap justify-center gap-4">
                 <template v-if="$page.props.auth?.user">
                     <Link
-                        :href="route('dashboard')"
+                        :href="dashboard.url()"
                         class="rounded-lg bg-gray-900 px-6 py-3 text-white dark:bg-white dark:text-black"
                     >
                         Accéder au Dashboard
@@ -174,14 +167,14 @@ const features = [
 
                 <template v-else>
                     <Link
-                        :href="route('login')"
+                        :href="login.url()"
                         class="rounded-lg bg-gray-900 px-6 py-3 text-white dark:bg-white dark:text-black"
                     >
                         Se connecter
                     </Link>
                     <Link
                         v-if="canRegister"
-                        :href="route('register')"
+                        :href="register.url()"
                         class="rounded-lg border border-gray-300 px-6 py-3 dark:border-gray-700"
                     >
                         S’enregistrer
@@ -189,7 +182,7 @@ const features = [
                 </template>
 
                 <Link
-                    :href="route('verifications.public')"
+                    :href="verificationRoutes.public.url()"
                     class="rounded-lg border border-gray-300 px-6 py-3 dark:border-gray-700"
                 >
                     Vérifier un document
@@ -503,7 +496,7 @@ const features = [
                     <ul class="space-y-2 text-gray-600 dark:text-gray-400">
                         <li><a href="#features">Fonctionnalités</a></li>
                         <li>
-                            <Link :href="route('verifications.public')"
+                            <Link :href="verificationRoutes.public.url()"
                                 >Vérifier un document</Link
                             >
                         </li>

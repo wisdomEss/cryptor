@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Providers\AppServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
-use Tighten\Ziggy\BladeRouteGenerator;
 
 class SecurityHeadersTest extends TestCase
 {
@@ -48,8 +47,18 @@ class SecurityHeadersTest extends TestCase
         preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $m);
         $this->assertNotEmpty($m[1] ?? null, 'La CSP doit contenir un nonce.');
 
-        // Script Ziggy (@routes) et script du thème sombre : tous deux portent le nonce.
-        $this->assertGreaterThanOrEqual(2, substr_count($response->getContent(), 'nonce="'.$m[1].'"'));
+        // Script inline du thème sombre : il porte le nonce.
+        $this->assertGreaterThanOrEqual(1, substr_count($response->getContent(), 'nonce="'.$m[1].'"'));
+    }
+
+    public function test_pages_do_not_expose_the_route_list(): void
+    {
+        // Les routes sont générées au build (Wayfinder) : la page n'embarque plus la liste
+        // de toutes les routes de l'application, comme le faisait Ziggy (@routes).
+        $html = $this->get('/')->getContent();
+
+        $this->assertStringNotContainsString('"routes":', $html);
+        $this->assertStringNotContainsString('Ziggy', $html);
     }
 
     public function test_api_responses_also_carry_security_headers(): void
@@ -65,14 +74,6 @@ class SecurityHeadersTest extends TestCase
     {
         config(['cryptor.force_https' => true]);
         $this->app->getProvider(AppServiceProvider::class)->boot();
-    }
-
-    /** Ziggy ne génère sa configuration qu'une fois par processus (drapeau statique) : on le réinitialise. */
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        BladeRouteGenerator::$generated = false;
     }
 
     public function test_without_force_https_a_proxied_request_generates_http_urls(): void
@@ -92,7 +93,6 @@ class SecurityHeadersTest extends TestCase
 
         $this->assertMatchesRegularExpression('#"https://[^"/]+/build/assets/#', $html, 'Les assets Vite doivent être en https.');
         $this->assertDoesNotMatchRegularExpression('#"http://[^"]*/build/#', $html, 'Aucun asset ne doit rester en http.');
-        $this->assertStringContainsString('"url":"https:\/\/', $html, 'Les routes Ziggy doivent être en https.');
         $this->assertStringStartsWith('https://', route('login'));
         $this->assertStringStartsWith('https://', asset('build/x.css'));
     }

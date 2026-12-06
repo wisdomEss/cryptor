@@ -7,7 +7,6 @@ use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
-use Tighten\Ziggy\BladeRouteGenerator;
 
 /**
  * Les liens signés (confirmation d'adresse e-mail) sont générés avec le schéma https, puis
@@ -22,7 +21,6 @@ class SignedLinksBehindProxyTest extends TestCase
     {
         parent::setUp();
 
-        BladeRouteGenerator::$generated = false;
         config(['cryptor.force_https' => true]);
         $this->app->getProvider(AppServiceProvider::class)->boot();
         $this->app['env'] = 'production';

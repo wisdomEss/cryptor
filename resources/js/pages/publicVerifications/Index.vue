@@ -1,7 +1,6 @@
 <!-- resources/js/pages/publicVerifications/Index.vue -->
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     Shield,
     Upload,
@@ -20,17 +19,12 @@ import {
     X,
 } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
+import { absoluteUrl } from '@/lib/utils';
+import { dashboard, login, register } from '@/routes';
+import publicApiRoutes from '@/routes/api/public';
+import verificationRoutes from '@/routes/verifications';
 
 const props = defineProps<{ initialToken?: string | null }>();
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 // États
 const selectedFile = ref<File | null>(null);
@@ -185,7 +179,7 @@ const verifyByToken = () => {
         }
     }, 300);
 
-    fetch(route('api.public.verify'), {
+    fetch(publicApiRoutes.verify.url(), {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -241,7 +235,7 @@ const verifyByUpload = () => {
         formData.append('signature_file', selectedSignatureFile.value);
     }
 
-    fetch(route('api.public.verify'), {
+    fetch(publicApiRoutes.verify.url(), {
         method: 'POST',
         body: formData,
     })
@@ -375,7 +369,7 @@ const getStatusBadge = (valid: boolean) => {
                 <div class="hidden items-center gap-4 md:flex">
                     <template v-if="$page.props.auth?.user">
                         <Link
-                            :href="route('dashboard')"
+                            :href="dashboard.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
                             Dashboard
@@ -383,13 +377,13 @@ const getStatusBadge = (valid: boolean) => {
                     </template>
                     <template v-else>
                         <Link
-                            :href="route('login')"
+                            :href="login.url()"
                             class="text-sm text-gray-600 dark:text-gray-300"
                         >
                             Se connecter
                         </Link>
                         <Link
-                            :href="route('register')"
+                            :href="register.url()"
                             class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
                         >
                             S’enregistrer
@@ -715,9 +709,13 @@ const getStatusBadge = (valid: boolean) => {
                                 v-if="verificationResult.token"
                                 @click="
                                     copyToClipboard(
-                                        route('verifications.public', {
-                                            token: verificationResult.token,
-                                        }),
+                                        absoluteUrl(
+                                            verificationRoutes.public.url({
+                                                query: {
+                                                    token: verificationResult.token,
+                                                },
+                                            }),
+                                        ),
                                     )
                                 "
                                 class="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"

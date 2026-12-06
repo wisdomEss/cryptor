@@ -1,11 +1,8 @@
 <!-- resources/js/pages/Keys/Create.vue -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import { KeyRound, Info, ChevronLeft, LoaderCircle } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -31,28 +28,22 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
-
-// Configuration Ziggy
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Keys',
-        href: route('keys.index'),
+        href: keyRoutes.index.url(),
     },
     {
         title: 'Generate Key',
-        href: route('keys.create'),
+        href: keyRoutes.create.url(),
     },
 ];
 
@@ -101,7 +92,7 @@ const algorithmDescriptions = {
 };
 
 const submitForm = () => {
-    form.post(route('keys.store'));
+    form.post(keyRoutes.store.url());
 };
 </script>
 
@@ -113,7 +104,7 @@ const submitForm = () => {
             <!-- Header -->
             <div class="flex items-center gap-4">
                 <Button variant="ghost" size="icon" as-child>
-                    <Link :href="route('keys.index')">
+                    <Link :href="keyRoutes.index.url()">
                         <ChevronLeft class="h-4 w-4" />
                     </Link>
                 </Button>
@@ -410,7 +401,7 @@ const submitForm = () => {
                         </CardContent>
                         <CardFooter class="flex justify-between">
                             <Button type="button" variant="outline" as-child>
-                                <Link :href="route('keys.index')">
+                                <Link :href="keyRoutes.index.url()">
                                     Cancel
                                 </Link>
                             </Button>

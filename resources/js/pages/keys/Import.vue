@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { ChevronLeft, Upload } from 'lucide-vue-next';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,19 +14,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
+import { form as keyImportForm } from '@/routes/keys/import';
 import { type BreadcrumbItem } from '@/types';
 
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
-
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: route('dashboard') },
-    { title: 'Keys', href: route('keys.index') },
-    { title: 'Import', href: route('keys.import.form') },
+    { title: 'Dashboard', href: dashboard.url() },
+    { title: 'Keys', href: keyRoutes.index.url() },
+    { title: 'Import', href: keyImportForm.url() },
 ];
 
 const form = useForm<{
@@ -51,7 +45,7 @@ const onFileChange = (event: Event) => {
 };
 
 const submit = () => {
-    form.post(route('keys.import'), {
+    form.post(keyRoutes.import.url(), {
         forceFormData: true,
         onFinish: () => form.reset('passphrase'),
     });
@@ -64,7 +58,7 @@ const submit = () => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto w-full max-w-2xl space-y-6 p-4">
             <Button variant="ghost" size="sm" as-child>
-                <a :href="route('keys.index')">
+                <a :href="keyRoutes.index.url()">
                     <ChevronLeft class="mr-1 h-4 w-4" />
                     Back to keys
                 </a>
@@ -121,7 +115,7 @@ const submit = () => {
 
                     <CardFooter class="flex justify-end gap-3">
                         <Button type="button" variant="outline" as-child>
-                            <a :href="route('keys.index')">Cancel</a>
+                            <a :href="keyRoutes.index.url()">Cancel</a>
                         </Button>
                         <Button type="submit" :disabled="form.processing">
                             <Upload class="mr-2 h-4 w-4" />

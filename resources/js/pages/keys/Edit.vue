@@ -1,10 +1,7 @@
 <!-- resources/js/pages/keys/Edit.vue -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import { ChevronLeft } from 'lucide-vue-next';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 
@@ -19,14 +16,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface KeyEditData {
     id: number;
@@ -45,13 +37,13 @@ const props = defineProps<{
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: route('dashboard') },
-    { title: 'Keys', href: route('keys.index') },
+    { title: 'Dashboard', href: dashboard.url() },
+    { title: 'Keys', href: keyRoutes.index.url() },
     {
         title: props.keyData.key_name,
-        href: route('keys.show', props.keyData.id),
+        href: keyRoutes.show.url(props.keyData.id),
     },
-    { title: 'Edit', href: route('keys.edit', props.keyData.id) },
+    { title: 'Edit', href: keyRoutes.edit.url(props.keyData.id) },
 ];
 
 const form = useForm({
@@ -61,7 +53,7 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.put(route('keys.update', props.keyData.id), {
+    form.put(keyRoutes.update.url(props.keyData.id), {
         preserveScroll: true,
     });
 };
@@ -73,7 +65,7 @@ const submit = () => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto w-full max-w-2xl space-y-6 p-4">
             <Button variant="ghost" size="sm" as-child>
-                <a :href="route('keys.show', keyData.id)">
+                <a :href="keyRoutes.show.url(keyData.id)">
                     <ChevronLeft class="mr-1 h-4 w-4" />
                     Back to key
                 </a>
@@ -155,7 +147,7 @@ const submit = () => {
 
                     <CardFooter class="flex justify-end gap-3">
                         <Button type="button" variant="outline" as-child>
-                            <a :href="route('keys.show', keyData.id)">Cancel</a>
+                            <a :href="keyRoutes.show.url(keyData.id)">Cancel</a>
                         </Button>
                         <Button type="submit" :disabled="form.processing"
                             >Save changes</Button

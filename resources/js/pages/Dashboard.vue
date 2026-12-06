@@ -1,7 +1,6 @@
 <!-- resources/js/pages/Dashboard.vue -->
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
 import {
     KeyRound,
     FileSignature,
@@ -21,8 +20,6 @@ import {
     Archive,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,14 +32,10 @@ import {
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import keyRoutes from '@/routes/keys';
+import signatureRoutes from '@/routes/signatures';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface DashboardStats {
     totalKeys: number;
@@ -104,7 +97,7 @@ const props = defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
 ];
 
@@ -203,13 +196,13 @@ const chartColors = [
                 </div>
                 <div class="flex gap-2">
                     <Button variant="outline" as-child>
-                        <Link :href="route('keys.create')">
+                        <Link :href="keyRoutes.create.url()">
                             <KeyRound class="mr-2 h-4 w-4" />
                             New Key
                         </Link>
                     </Button>
                     <Button as-child>
-                        <Link :href="route('signatures.create')">
+                        <Link :href="signatureRoutes.create.url()">
                             <FileSignature class="mr-2 h-4 w-4" />
                             Sign Document
                         </Link>
@@ -530,8 +523,7 @@ const chartColors = [
                                 <Button variant="ghost" size="icon" as-child>
                                     <Link
                                         :href="
-                                            route(
-                                                'signatures.show',
+                                            signatureRoutes.show.url(
                                                 activity.id,
                                             )
                                         "
@@ -550,7 +542,7 @@ const chartColors = [
                                 />
                                 <p>No recent activity</p>
                                 <Button variant="link" as-child class="mt-2">
-                                    <Link :href="route('signatures.create')"
+                                    <Link :href="signatureRoutes.create.url()"
                                         >Sign your first document</Link
                                     >
                                 </Button>
@@ -559,7 +551,7 @@ const chartColors = [
                     </CardContent>
                     <CardFooter>
                         <Button variant="outline" class="w-full" as-child>
-                            <Link :href="route('signatures.index')">
+                            <Link :href="signatureRoutes.index.url()">
                                 <History class="mr-2 h-4 w-4" />
                                 View All Signatures
                             </Link>
@@ -690,7 +682,7 @@ const chartColors = [
                             class="h-auto p-0 font-normal"
                             as-child
                         >
-                            <Link :href="route('keys.index')"
+                            <Link :href="keyRoutes.index.url()"
                                 >Review now →</Link
                             >
                         </Button>
@@ -714,7 +706,7 @@ const chartColors = [
                             class="h-auto p-0 font-normal"
                             as-child
                         >
-                            <Link :href="route('signatures.pending')"
+                            <Link :href="signatureRoutes.pending.url()"
                                 >View pending →</Link
                             >
                         </Button>

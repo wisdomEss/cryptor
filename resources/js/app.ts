@@ -2,7 +2,6 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
-import { ZiggyVue } from 'ziggy-js';
 
 import '../css/app.css';
 import { initializeTheme } from './composables/useAppearance';
@@ -21,9 +20,6 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         createApp({ render: () => h(App, props) })
             .use(plugin)
-            // Sans configuration : Ziggy lit celle que le serveur injecte à chaque requête (@routes),
-            // avec le bon domaine et le bon schéma. Un fichier statique figerait « localhost ».
-            .use(ZiggyVue)
             .mount(el);
     },
 

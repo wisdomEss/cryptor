@@ -1,6 +1,6 @@
 <!-- resources/js/pages/verifications/Index.vue -->
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import {
     ShieldCheck,
     History,
@@ -16,8 +16,6 @@ import {
     Search,
 } from 'lucide-vue-next';
 import { ref } from 'vue';
-import { route as ziggyRoute } from 'ziggy-js';
-import type { Config } from 'ziggy-js';
 
 import Pagination from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -62,14 +60,11 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { absoluteUrl } from '@/lib/utils';
+import { dashboard } from '@/routes';
+import signatureRoutes from '@/routes/signatures';
+import verificationRoutes from '@/routes/verifications';
 import { type BreadcrumbItem } from '@/types';
-
-const page = usePage();
-const ziggy = page.props.ziggy as Config;
-
-const route = (name: string, params?: any) => {
-    return ziggyRoute(name, params, true, ziggy);
-};
 
 interface Verification {
     id: number;
@@ -111,7 +106,7 @@ const props = defineProps<{
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: route('dashboard'),
+        href: dashboard.url(),
     },
     {
         title: 'Verification',
@@ -119,7 +114,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
     {
         title: 'History',
-        href: route('verifications.index'),
+        href: verificationRoutes.index.url(),
     },
 ];
 
@@ -146,7 +141,7 @@ const getCurrentParams = () => {
 // Appliquer les filtres : visite Inertia (seules les données changent), pas un
 // rechargement complet de la page et de ses assets.
 const applyFilters = () => {
-    router.get(route('verifications.index'), getCurrentParams(), {
+    router.get(verificationRoutes.index.url(), getCurrentParams(), {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -224,7 +219,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                     </p>
                 </div>
                 <Button as-child>
-                    <Link :href="route('verifications.create')">
+                    <Link :href="verificationRoutes.create.url()">
                         <ShieldCheck class="mr-2 h-4 w-4" />
                         New Verification
                     </Link>
@@ -433,9 +428,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                         >
                                             <Link
                                                 :href="
-                                                    route(
-                                                        'verifications.create',
-                                                    )
+                                                    verificationRoutes.create.url()
                                                 "
                                             >
                                                 Start your first verification
@@ -579,8 +572,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'verifications.show',
+                                                        verificationRoutes.show.url(
                                                             verif.id,
                                                         )
                                                     "
@@ -594,8 +586,7 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'signatures.show',
+                                                        signatureRoutes.show.url(
                                                             verif.signature.id,
                                                         )
                                                     "
@@ -612,11 +603,14 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                                 v-if="verif.token"
                                                 @click="
                                                     copyToClipboard(
-                                                        route(
-                                                            'verifications.public',
-                                                            {
-                                                                token: verif.token,
-                                                            },
+                                                        absoluteUrl(
+                                                            verificationRoutes.public.url(
+                                                                {
+                                                                    query: {
+                                                                        token: verif.token,
+                                                                    },
+                                                                },
+                                                            ),
                                                         ),
                                                     )
                                                 "
@@ -630,13 +624,14 @@ const getTypeIcon = (type: string, isPublic: boolean) => {
                                             <DropdownMenuItem as-child>
                                                 <Link
                                                     :href="
-                                                        route(
-                                                            'verifications.create',
+                                                        verificationRoutes.create.url(
                                                             {
-                                                                signature_id:
-                                                                    verif
-                                                                        .signature
-                                                                        .id,
+                                                                query: {
+                                                                    signature_id:
+                                                                        verif
+                                                                            .signature
+                                                                            .id,
+                                                                },
                                                             },
                                                         )
                                                     "

@@ -7,7 +7,6 @@ use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\TestCase;
-use Tighten\Ziggy\BladeRouteGenerator;
 
 /**
  * Parcours de connexion tel que le vit la production : TLS terminé en amont (Cloudflare + proxy),
@@ -23,8 +22,6 @@ class LoginBehindProxyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        BladeRouteGenerator::$generated = false;
 
         config([
             'cryptor.force_https' => true,
