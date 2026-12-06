@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthBase from '@/layouts/AuthLayout.vue';
 import { login } from '@/routes';
+import legalRoutes from '@/routes/legal';
 import { store } from '@/routes/register';
 </script>
 
@@ -84,10 +85,52 @@ import { store } from '@/routes/register';
                     <InputError :message="errors.password_confirmation" />
                 </div>
 
+                <div class="grid gap-2">
+                    <label
+                        for="terms"
+                        class="flex items-start gap-3 text-sm leading-snug"
+                    >
+                        <input
+                            id="terms"
+                            type="checkbox"
+                            name="terms"
+                            value="1"
+                            required
+                            :tabindex="5"
+                            class="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                            data-test="accept-terms"
+                        />
+                        <span>{{
+                            $t(
+                                'I accept the terms of use and the privacy policy.',
+                            )
+                        }}</span>
+                    </label>
+                    <p class="pl-7 text-xs text-muted-foreground">
+                        <!-- Nouvel onglet : le formulaire déjà rempli n'est pas perdu. -->
+                        <a
+                            :href="legalRoutes.terms.url()"
+                            target="_blank"
+                            rel="noopener"
+                            class="underline underline-offset-4"
+                            >{{ $t('Terms of use') }}</a
+                        >
+                        ·
+                        <a
+                            :href="legalRoutes.privacy.url()"
+                            target="_blank"
+                            rel="noopener"
+                            class="underline underline-offset-4"
+                            >{{ $t('Privacy policy') }}</a
+                        >
+                    </p>
+                    <InputError :message="errors.terms" />
+                </div>
+
                 <Button
                     type="submit"
                     class="mt-2 w-full"
-                    tabindex="5"
+                    tabindex="6"
                     :disabled="processing"
                     data-test="register-user-button"
                 >
@@ -101,7 +144,7 @@ import { store } from '@/routes/register';
                 <TextLink
                     :href="login()"
                     class="underline underline-offset-4"
-                    :tabindex="6"
+                    :tabindex="7"
                     >{{ $t('Log in') }}</TextLink
                 >
             </div>

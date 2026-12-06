@@ -4,6 +4,7 @@ import { Menu, Shield, X } from 'lucide-vue-next';
 import { onUnmounted, ref } from 'vue';
 
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import LegalNotice from '@/components/LegalNotice.vue';
 import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 import { dashboard, home, login, register } from '@/routes';
 import verificationRoutes from '@/routes/verifications';
@@ -136,10 +137,13 @@ const linkClass =
             class="mt-auto border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900"
         >
             <div
-                class="mx-auto max-w-7xl px-4 py-8 text-center text-sm text-gray-600 dark:text-gray-400"
+                class="mx-auto max-w-7xl space-y-5 px-4 py-8 text-center text-sm text-gray-600 dark:text-gray-400"
             >
-                © {{ new Date().getFullYear() }} Cryptor —
-                {{ $t('Public verification of digital signatures.') }}
+                <LegalNotice />
+                <p>
+                    © {{ new Date().getFullYear() }} Cryptor —
+                    {{ $t('Public verification of digital signatures.') }}
+                </p>
             </div>
         </footer>
     </div>

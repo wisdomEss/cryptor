@@ -130,6 +130,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Informations légales (mentions légales, conditions, confidentialité)
+    |--------------------------------------------------------------------------
+    |
+    | Textes : resources/legal/{fr,en}/*.md. Ces valeurs y remplacent {publisher},
+    | {address} et {hosting}. À renseigner sur chaque instance publiée.
+    |   CRYPTOR_LEGAL_PUBLISHER="Prénom Nom"            (éditeur, responsable du traitement)
+    |   CRYPTOR_LEGAL_ADDRESS="Ville, pays"              (facultatif)
+    |   CRYPTOR_LEGAL_HOSTING="Nom de l'hébergeur, adresse"
+    |
+    */
+    'legal' => [
+        'publisher' => env('CRYPTOR_LEGAL_PUBLISHER', ''),
+        'address' => env('CRYPTOR_LEGAL_ADDRESS', ''),
+        'hosting' => env('CRYPTOR_LEGAL_HOSTING', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Contact affiché sur les pages publiques
     |--------------------------------------------------------------------------
     |

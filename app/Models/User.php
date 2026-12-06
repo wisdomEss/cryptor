@@ -30,6 +30,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'preferences',
         'last_login',
         'failed_login_attempts',
+        'terms_accepted_at',
     ];
 
     protected $hidden = [
@@ -45,6 +46,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'two_factor_enabled' => 'boolean',
         'preferences' => 'array',
         'last_login' => 'datetime',
+        'terms_accepted_at' => 'datetime',
         'last_password_change' => 'datetime',
         'account_locked_until' => 'datetime',
         'created_at' => 'datetime',

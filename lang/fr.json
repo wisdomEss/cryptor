@@ -726,5 +726,22 @@
     "Key revoked": "Clé révoquée",
     "The key used for this signature has been revoked: the signature is no longer accepted.": "La clé utilisée pour cette signature a été révoquée : la signature n'est plus acceptée.",
     "Not checkable": "Non vérifiable",
-    "The signature is valid, but this platform no longer stores the document: its integrity cannot be checked here. To check it, verify the document itself (with its signature file).": "La signature est valide, mais la plateforme ne conserve plus le document : son intégrité ne peut pas être contrôlée ici. Pour la contrôler, vérifiez le document lui-même (avec son fichier de signature)."
+    "The signature is valid, but this platform no longer stores the document: its integrity cannot be checked here. To check it, verify the document itself (with its signature file).": "La signature est valide, mais la plateforme ne conserve plus le document : son intégrité ne peut pas être contrôlée ici. Pour la contrôler, vérifiez le document lui-même (avec son fichier de signature).",
+    "Links the signature to the signer’s key, through an X.509 certificate issued by the platform.": "Relie la signature à la clé du signataire, grâce à un certificat X.509 émis par la plateforme.",
+    "Proof of origin": "Preuve d'origine",
+    "Only the holder of the private key can produce the signature.": "Seul le détenteur de la clé privée peut produire la signature.",
+    "A digital signature shows who signed an electronic document and that it has not changed since. Unlike a scanned signature, it relies on cryptographic mechanisms.": "Une signature numérique montre qui a signé un document électronique, et qu'il n'a pas changé depuis. Contrairement à une signature scannée, elle repose sur des mécanismes cryptographiques.",
+    "The signing date is recorded with every signature.": "La date de signature est enregistrée avec chaque signature.",
+    "RFC 3161 timestamping (optional)": "Horodatage RFC 3161 (optionnel)",
+    "Signing of attestations, certificates and other documents.": "Signature d'attestations, de certificats et d'autres documents.",
+    "Electronic signing of contracts and agreements.": "Signature électronique de contrats et de conventions.",
+    "Integrity proof": "Preuve d'intégrité",
+    "Check at any time that a document you keep has not changed.": "Vérifiez à tout moment qu'un document que vous conservez n'a pas changé.",
+    "Standards used": "Standards utilisés",
+    "Not provided": "Non renseigné",
+    "Legal notice": "Mentions légales",
+    "Terms of use": "Conditions d'utilisation",
+    "Privacy policy": "Politique de confidentialité",
+    "Cryptor produces simple electronic signatures. It is not a qualified trust service provider and does not verify users’ identities: the legal value of a signature depends on the applicable law and on its use. Verification results are technical findings, not legal advice. Service provided as is, without warranty: keep your own copies of your documents.": "Cryptor produit des signatures électroniques simples. Ce n'est pas un prestataire de services de confiance qualifié, et l'identité des utilisateurs n'est pas vérifiée : la valeur juridique d'une signature dépend du droit applicable et de son usage. Le résultat d'une vérification est un constat technique, pas un avis juridique. Service fourni en l'état, sans garantie : conservez vos propres copies de vos documents.",
+    "I accept the terms of use and the privacy policy.": "J'accepte les conditions d'utilisation et la politique de confidentialité."
 }

@@ -112,6 +112,7 @@ class EmailVerificationEnforcementTest extends TestCase
             'email' => 'alice@example.org',
             'password' => 'Un mot de passe solide 42!',
             'password_confirmation' => 'Un mot de passe solide 42!',
+            'terms' => '1',
         ])->assertRedirect(route('dashboard', absolute: false));
 
         $user = User::where('email', 'alice@example.org')->firstOrFail();

@@ -31,6 +31,8 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            // Acceptation explicite des conditions d'utilisation et de la politique de confidentialité.
+            'terms' => ['accepted'],
         ])->validate();
 
         return User::create([
@@ -40,6 +42,8 @@ class CreateNewUser implements CreatesNewUsers
             'password' => Hash::make($input['password']),
             // Langue dans laquelle le compte a été créé : celle de ses e-mails tant qu'il n'en change pas.
             'language' => app()->getLocale(),
+            // Preuve de l'acceptation (date) : les conditions en vigueur sont datées sur leur page.
+            'terms_accepted_at' => now(),
         ]);
     }
 

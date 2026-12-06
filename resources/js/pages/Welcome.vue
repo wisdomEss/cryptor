@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import LegalNotice from '@/components/LegalNotice.vue';
 import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 import { t } from '@/lib/i18n';
 import { dashboard, login, register } from '@/routes';
@@ -56,7 +57,7 @@ const features = computed(() => [
     {
         icon: Clock,
         title: t('Timestamp'),
-        description: t('Every signature is timestamped.'),
+        description: t('The signing date is recorded with every signature.'),
     },
     {
         icon: Users,
@@ -303,7 +304,7 @@ const features = computed(() => [
                 <p class="mt-6 text-gray-600 dark:text-gray-300">
                     {{
                         $t(
-                            'A digital signature guarantees the authenticity, integrity and non-repudiation of an electronic document. Unlike a scanned signature, it relies on robust cryptographic mechanisms.',
+                            'A digital signature shows who signed an electronic document and that it has not changed since. Unlike a scanned signature, it relies on cryptographic mechanisms.',
                         )
                     }}
                 </p>
@@ -318,7 +319,7 @@ const features = computed(() => [
                         <p class="text-gray-600 dark:text-gray-400">
                             {{
                                 $t(
-                                    'Confirms the signer’s identity through an X.509 certificate.',
+                                    'Links the signature to the signer’s key, through an X.509 certificate issued by the platform.',
                                 )
                             }}
                         </p>
@@ -343,12 +344,12 @@ const features = computed(() => [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-gray-400"
                         >
-                            {{ $t('Non-repudiation') }}
+                            {{ $t('Proof of origin') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
                             {{
                                 $t(
-                                    'The signer cannot deny having signed the document.',
+                                    'Only the holder of the private key can produce the signature.',
                                 )
                             }}
                         </p>
@@ -422,7 +423,7 @@ const features = computed(() => [
         <section class="bg-white px-4 py-20 dark:bg-gray-950">
             <div class="mx-auto max-w-5xl text-center">
                 <h2 class="text-3xl font-bold text-gray-900 dark:text-white">
-                    {{ $t('Standards and compliance') }}
+                    {{ $t('Standards used') }}
                 </h2>
 
                 <p class="mt-6 text-gray-600 dark:text-gray-300">
@@ -461,7 +462,7 @@ const features = computed(() => [
                         </li>
                         <li>
                             <span aria-hidden="true">• </span
-                            >{{ $t('Secure timestamping') }}
+                            >{{ $t('RFC 3161 timestamping (optional)') }}
                         </li>
                         <li>
                             <span aria-hidden="true">• </span
@@ -489,7 +490,7 @@ const features = computed(() => [
                         <p class="text-gray-600 dark:text-gray-400">
                             {{
                                 $t(
-                                    'Validation of diplomas, attestations and certificates.',
+                                    'Signing of attestations, certificates and other documents.',
                                 )
                             }}
                         </p>
@@ -504,7 +505,7 @@ const features = computed(() => [
                         <p class="text-gray-600 dark:text-gray-400">
                             {{
                                 $t(
-                                    'Secure signing of contracts and agreements.',
+                                    'Electronic signing of contracts and agreements.',
                                 )
                             }}
                         </p>
@@ -514,12 +515,12 @@ const features = computed(() => [
                         <h3
                             class="mb-2 font-semibold text-gray-900 dark:text-white"
                         >
-                            {{ $t('Secure archiving') }}
+                            {{ $t('Integrity proof') }}
                         </h3>
                         <p class="text-gray-600 dark:text-gray-400">
                             {{
                                 $t(
-                                    'Document retention with proof of integrity.',
+                                    'Check at any time that a document you keep has not changed.',
                                 )
                             }}
                         </p>
@@ -635,17 +636,20 @@ const features = computed(() => [
                     </h4>
                     <ul class="space-y-2 text-gray-600 dark:text-gray-400">
                         <li>{{ $t('AES-256 encryption') }}</li>
-                        <li>{{ $t('X.509 compliance') }}</li>
-                        <li>{{ $t('Secure timestamping') }}</li>
+                        <li>{{ $t('X.509 certificates') }}</li>
+                        <li>{{ $t('RFC 3161 timestamping (optional)') }}</li>
                     </ul>
                 </div>
             </div>
 
             <div
-                class="border-t border-gray-200 py-6 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
+                class="space-y-4 border-t border-gray-200 px-4 py-6 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
             >
-                © {{ new Date().getFullYear() }} Cryptor —
-                {{ $t('All rights reserved.') }}
+                <LegalNotice />
+                <p>
+                    © {{ new Date().getFullYear() }} Cryptor —
+                    {{ $t('All rights reserved.') }}
+                </p>
             </div>
         </footer>
     </div>

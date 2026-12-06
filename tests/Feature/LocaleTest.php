@@ -109,6 +109,7 @@ class LocaleTest extends TestCase
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => '1',
         ], ['Accept-Language' => 'fr-FR']);
 
         $this->assertSame('fr', User::where('email', 'test@example.com')->value('language'));

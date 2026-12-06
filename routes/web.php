@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Keys\KeyController;
+use App\Http\Controllers\Legal\LegalController;
 use App\Http\Controllers\Locale\LocaleController;
 use App\Http\Controllers\Pki\PkiController;
 use App\Http\Controllers\PublicSignatures\PublicSignaturesController;
@@ -51,6 +52,11 @@ Route::get('/pki/revocations.json', [PkiController::class, 'revocations'])
 Route::get('/pki/revocations', [PkiController::class, 'revocationsPage'])
     ->middleware('throttle:30,1')
     ->name('pki.revocations-page');
+
+// Informations légales : publiques, comme tout ce qui sert à vérifier une signature.
+Route::get('/legal/notice', [LegalController::class, 'notice'])->name('legal.notice');
+Route::get('/legal/terms', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/legal/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
 
 /*
 |--------------------------------------------------------------------------
