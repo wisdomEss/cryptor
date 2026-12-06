@@ -15,11 +15,9 @@ return [
     |
     */
 
+    // Pas de rendu côté serveur : les pages sont rendues par le navigateur.
     'ssr' => [
-        'enabled' => true,
-        'url' => 'http://127.0.0.1:13714',
-        // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
-
+        'enabled' => false,
     ],
 
     /*
