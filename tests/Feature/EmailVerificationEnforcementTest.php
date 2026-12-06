@@ -89,6 +89,7 @@ class EmailVerificationEnforcementTest extends TestCase
         $this->get(route('verifications.public'))->assertOk();
         $this->get(route('pki.ca'))->assertOk();
         $this->getJson(route('pki.revocations'))->assertOk();
+        $this->get(route('pki.revocations-page'))->assertOk();
         $this->postJson(route('api.public.verify'), ['token' => 'inconnu'])->assertOk();
     }
 

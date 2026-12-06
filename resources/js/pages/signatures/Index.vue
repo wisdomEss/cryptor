@@ -39,7 +39,7 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { t } from '@/lib/i18n';
+import { formatDateTime, t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import signatureRoutes from '@/routes/signatures';
@@ -375,7 +375,7 @@ const getTypeLabel = () => {
 
                                 <TableCell>
                                     <span class="text-sm">{{
-                                        signature.signed_at
+                                        formatDateTime(signature.signed_at)
                                     }}</span>
                                 </TableCell>
 

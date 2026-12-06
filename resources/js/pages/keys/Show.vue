@@ -64,7 +64,7 @@ import {
 } from '@/components/ui/tooltip';
 import { usePostDownload } from '@/composables/usePostDownload';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { t } from '@/lib/i18n';
+import { formatDateTime, t, tc } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
@@ -201,12 +201,17 @@ const getValidityStatus = () => {
         );
         if (daysLeft < 30) {
             return {
-                label: `Expires in ${daysLeft} days`,
+                label: tc(
+                    'Expires in :count day|Expires in :count days',
+                    daysLeft,
+                ),
                 color: 'text-yellow-600 dark:text-yellow-500',
             };
         }
         return {
-            label: `Valid until ${key.valid_to}`,
+            label: t('Valid until :date', {
+                date: formatDateTime(key.valid_to, { dateStyle: 'medium' }),
+            }),
             color: 'text-green-600 dark:text-green-500',
         };
     }
@@ -526,8 +531,9 @@ const validityStatus = getValidityStatus();
                                         >
                                         <p class="text-sm">
                                             {{
-                                                keyData.valid_from ||
-                                                $t('Immediately')
+                                                formatDateTime(
+                                                    keyData.valid_from,
+                                                ) || $t('Immediately')
                                             }}
                                         </p>
                                     </div>
@@ -538,8 +544,9 @@ const validityStatus = getValidityStatus();
                                         >
                                         <p class="text-sm">
                                             {{
-                                                keyData.valid_to ||
-                                                $t('Never expires')
+                                                formatDateTime(
+                                                    keyData.valid_to,
+                                                ) || $t('Never expires')
                                             }}
                                         </p>
                                     </div>
@@ -707,7 +714,8 @@ const validityStatus = getValidityStatus();
                                         class="mx-auto mb-2 h-6 w-6 text-muted-foreground"
                                     />
                                     <span class="text-sm font-medium">{{
-                                        keyData.last_used || $t('Never')
+                                        formatDateTime(keyData.last_used) ||
+                                        $t('Never')
                                     }}</span>
                                     <p class="text-xs text-muted-foreground">
                                         {{ $t('Last used') }}
@@ -720,7 +728,7 @@ const validityStatus = getValidityStatus();
                                         class="mx-auto mb-2 h-6 w-6 text-muted-foreground"
                                     />
                                     <span class="text-sm font-medium">{{
-                                        keyData.created_at
+                                        formatDateTime(keyData.created_at)
                                     }}</span>
                                     <p class="text-xs text-muted-foreground">
                                         {{ $t('Created') }}
@@ -875,7 +883,9 @@ const validityStatus = getValidityStatus();
                                 <span class="text-xs text-muted-foreground">{{
                                     $t('Revoked at')
                                 }}</span>
-                                <p class="text-sm">{{ keyData.revoked_at }}</p>
+                                <p class="text-sm">
+                                    {{ formatDateTime(keyData.revoked_at) }}
+                                </p>
                             </div>
                             <div v-if="keyData.revoked_reason">
                                 <span class="text-xs text-muted-foreground">{{

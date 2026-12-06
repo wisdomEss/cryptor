@@ -136,4 +136,30 @@ class PaginationTest extends TestCase
 
         $this->assertSame(100, $props['pagination']['per_page']);
     }
+
+    public function test_dates_are_sent_with_their_time_zone_so_the_browser_shows_local_time(): void
+    {
+        // Une date sans fuseau (« 2026-12-06 12:21 ») s'afficherait à l'heure du serveur.
+        $iso = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/';
+        $user = User::factory()->create();
+        $key = KeyPair::factory()->for($user)->create(['valid_to' => now()->addYear(), 'last_used' => now()]);
+        Signature::factory()->for($user, 'signer')->create(['signed_at' => now()]);
+        KeyPair::factory()->for($user)->create(['is_revoked' => true, 'revoked_at' => now()]);
+
+        $keys = $this->actingAs($user)->get(route('keys.index'))->viewData('page')['props']['keys'];
+        $listed = collect($keys)->firstWhere('id', $key->id);
+        $this->assertMatchesRegularExpression($iso, $listed['valid_to']);
+
+        $detail = $this->actingAs($user)->get(route('keys.show', $key))->viewData('page')['props'];
+        $detail = $detail['key'] ?? $detail['keyData'] ?? $detail;
+        foreach (['valid_to', 'created_at', 'last_used'] as $field) {
+            $this->assertMatchesRegularExpression($iso, $detail[$field], $field);
+        }
+
+        $signatures = $this->actingAs($user)->get(route('signatures.index'))->viewData('page')['props']['signatures'];
+        $this->assertMatchesRegularExpression($iso, $signatures[0]['signed_at']);
+
+        $revoked = $this->actingAs($user)->get(route('keys.revoked'))->viewData('page')['props']['keys'];
+        $this->assertMatchesRegularExpression($iso, $revoked[0]['revoked_at']);
+    }
 }

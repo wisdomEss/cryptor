@@ -154,7 +154,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
         href: verificationRoutes.index.url(),
     },
     {
-        title: `Verification #${props.verification.id}`,
+        title: t('Verification #:id', { id: props.verification.id }),
         href: verificationRoutes.show.url(props.verification.id),
     },
 ]);
@@ -324,7 +324,7 @@ const safeTimestampAuthority = computed(
 </script>
 
 <template>
-    <Head :title="`Verification #${verification.id}`" />
+    <Head :title="$t('Verification #:id', { id: verification.id })" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">

@@ -178,6 +178,33 @@ class CertificateAuthorityTest extends TestCase
         $this->assertStringNotContainsString('volée', $this->getJson(route('pki.revocations'))->getContent());
     }
 
+    public function test_revocation_list_page_is_public_readable_and_searchable(): void
+    {
+        $first = $this->issuedKey();
+        $second = $this->issuedKey();
+        $first->update(['is_revoked' => true, 'revoked_at' => now()->subDay(), 'revocation_reason' => 'clé volée chez le client X']);
+        $second->update(['is_revoked' => true, 'revoked_at' => now()]);
+        $serial = $this->ca->serialOf($first->certificate_data);
+
+        // Sans compte, plus récentes en premier, dates en ISO 8601 (mises en forme par le navigateur).
+        $page = $this->get(route('pki.revocations-page'))->assertOk()
+            ->assertInertia(fn ($p) => $p->component('pki/Revocations')
+                ->where('pagination.total', 2)
+                ->where('revoked.0.serial', $this->ca->serialOf($second->certificate_data))
+                ->where('revoked.1.serial', $serial));
+        $this->assertStringNotContainsString('volée', $page->getContent());
+
+        // Recherche tolérante : « ab:cd », minuscules, espaces.
+        $query = strtolower(implode(':', str_split(substr($serial, 0, 8), 2)));
+        $this->get(route('pki.revocations-page', ['serial' => " {$query} "]))
+            ->assertInertia(fn ($p) => $p->where('pagination.total', 1)
+                ->where('revoked.0.serial', $serial)
+                ->where('filters.serial', strtoupper(str_replace(':', '', $query))));
+
+        $this->get(route('pki.revocations-page', ['serial' => 'FFFFFFFFFFFFFFFFFFFF']))
+            ->assertInertia(fn ($p) => $p->where('pagination.total', 0)->where('revoked', []));
+    }
+
     public function test_keys_created_through_the_app_are_issued_by_the_authority(): void
     {
         $user = User::factory()->create();

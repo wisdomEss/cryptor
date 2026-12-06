@@ -48,7 +48,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { t } from '@/lib/i18n';
+import { formatDateTime, t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { form as keyImportForm } from '@/routes/keys/import';
@@ -393,7 +393,11 @@ const getStatusBadge = (key: Key) => {
 
                                 <TableCell>
                                     <span v-if="key.valid_to" class="text-sm">
-                                        {{ key.valid_to }}
+                                        {{
+                                            formatDateTime(key.valid_to, {
+                                                dateStyle: 'medium',
+                                            })
+                                        }}
                                     </span>
                                     <span
                                         v-else

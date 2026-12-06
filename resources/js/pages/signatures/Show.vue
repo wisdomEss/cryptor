@@ -163,7 +163,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
         href: signatureRoutes.index.url(),
     },
     {
-        title: `Signature #${props.signature.id}`,
+        title: t('Signature #:id', { id: props.signature.id }),
         href: signatureRoutes.show.url(props.signature.id),
     },
 ]);
@@ -341,7 +341,7 @@ const canRevoke = computed(() => {
 </script>
 
 <template>
-    <Head :title="`Signature #${signature.id}`" />
+    <Head :title="$t('Signature #:id', { id: signature.id })" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">

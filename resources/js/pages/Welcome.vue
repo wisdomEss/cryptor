@@ -146,11 +146,65 @@ const features = computed(() => [
                 <div class="flex items-center gap-2">
                     <LanguageSwitcher />
                     <ThemeSwitcher />
-                    <button @click="toggleMenu" class="md:hidden">
+                    <button
+                        type="button"
+                        class="md:hidden"
+                        :aria-expanded="isMenuOpen"
+                        :aria-label="$t('Menu')"
+                        @click="toggleMenu"
+                    >
                         <Menu v-if="!isMenuOpen" class="h-6 w-6" />
                         <X v-else class="h-6 w-6" />
                     </button>
                 </div>
+            </div>
+
+            <!-- Menu mobile (le bouton ci-dessus l'ouvre ; un lien le referme) -->
+            <div
+                v-if="isMenuOpen"
+                class="flex flex-col gap-4 border-t border-gray-200 px-4 py-4 md:hidden dark:border-gray-800"
+                @click="isMenuOpen = false"
+            >
+                <a
+                    href="#home"
+                    class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                    >{{ $t('Home') }}</a
+                >
+                <a
+                    href="#features"
+                    class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                    >{{ $t('Features') }}</a
+                >
+                <a
+                    v-if="contact"
+                    href="#contact"
+                    class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                    >{{ $t('Contact') }}</a
+                >
+                <Link
+                    :href="verificationRoutes.public.url()"
+                    class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                    >{{ $t('Verify a document') }}</Link
+                >
+                <Link
+                    v-if="$page.props.auth?.user"
+                    :href="dashboard.url()"
+                    class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                    >{{ $t('Dashboard') }}</Link
+                >
+                <template v-else>
+                    <Link
+                        :href="login.url()"
+                        class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                        >{{ $t('Log in') }}</Link
+                    >
+                    <Link
+                        v-if="canRegister"
+                        :href="register.url()"
+                        class="text-sm text-gray-600 hover:text-black dark:text-gray-300 dark:hover:text-white"
+                        >{{ $t('Register') }}</Link
+                    >
+                </template>
             </div>
         </nav>
 

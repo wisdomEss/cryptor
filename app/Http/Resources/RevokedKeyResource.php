@@ -16,7 +16,7 @@ class RevokedKeyResource extends JsonResource
             'key_name' => $this->key_name,
             'algorithm_used' => $this->algorithm_used,
             'key_size' => $this->key_size,
-            'revoked_at' => $this->revoked_at?->format('Y-m-d H:i'),
+            'revoked_at' => $this->revoked_at?->toIso8601String(),
             'fingerprint' => KeyFingerprint::short($this->public_key),
         ];
     }

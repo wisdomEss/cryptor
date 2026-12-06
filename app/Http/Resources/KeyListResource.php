@@ -19,8 +19,8 @@ class KeyListResource extends JsonResource
             'is_default' => $this->is_default,
             'is_active' => $this->is_active,
             'is_revoked' => $this->is_revoked ?? false,
-            'valid_from' => $this->valid_from?->format('Y-m-d'),
-            'valid_to' => $this->valid_to?->format('Y-m-d'),
+            'valid_from' => $this->valid_from?->toIso8601String(),
+            'valid_to' => $this->valid_to?->toIso8601String(),
             'created_at' => $this->created_at->diffForHumans(),
             'fingerprint' => KeyFingerprint::short($this->public_key),
         ];

@@ -47,6 +47,11 @@ Route::get('/pki/revocations.json', [PkiController::class, 'revocations'])
     ->middleware('throttle:30,1')
     ->name('pki.revocations');
 
+// Même liste, lisible par un humain (le JSON signé reste la référence pour les outils).
+Route::get('/pki/revocations', [PkiController::class, 'revocationsPage'])
+    ->middleware('throttle:30,1')
+    ->name('pki.revocations-page');
+
 /*
 |--------------------------------------------------------------------------
 | Dashboard (protégé)

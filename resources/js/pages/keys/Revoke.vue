@@ -23,7 +23,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { t } from '@/lib/i18n';
+import { formatDateTime, t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
@@ -149,7 +149,10 @@ const copyToClipboard = (text: string) => {
 
                                 <TableCell>
                                     <span class="text-sm text-muted-foreground">
-                                        {{ key.revoked_at ?? $t('Unknown') }}
+                                        {{
+                                            formatDateTime(key.revoked_at) ||
+                                            $t('Unknown')
+                                        }}
                                     </span>
                                 </TableCell>
 

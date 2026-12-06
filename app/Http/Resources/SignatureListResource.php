@@ -19,9 +19,9 @@ class SignatureListResource extends JsonResource
             'is_valid' => $this->is_valid,
             'validation_status' => $this->validation_status,
             'validation_message' => $this->validation_message,
-            'signed_at' => $this->signed_at?->format('Y-m-d H:i'),
-            'validated_at' => $this->validated_at?->format('Y-m-d H:i'),
-            'revoked_at' => $this->revoked_at?->format('Y-m-d H:i'),
+            'signed_at' => $this->signed_at?->toIso8601String(),
+            'validated_at' => $this->validated_at?->toIso8601String(),
+            'revoked_at' => $this->revoked_at?->toIso8601String(),
             'verification_count' => $this->verifications_count ?? $this->verifications()->count(),
             'file' => [
                 'id' => $this->file->id,
