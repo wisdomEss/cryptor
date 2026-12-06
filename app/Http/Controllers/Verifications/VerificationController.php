@@ -80,8 +80,17 @@ class VerificationController extends Controller
             $query->whereDate('verified_at', '<=', $request->date_to);
         }
 
-        // Pagination
-        $perPage = $request->input('per_page', 15);
+        // Compteurs d'en-tête : calculés en SQL sur toute la sélection filtrée, et non sur
+        // la seule page affichée (ils comptaient avant les 15 lignes reçues par le navigateur).
+        $counts = (clone $query)->setEagerLoads([])->select([])
+            ->selectRaw('sum(case when result = 1 then 1 else 0 end) as valid')
+            ->selectRaw('sum(case when result = 0 then 1 else 0 end) as invalid')
+            ->selectRaw('sum(case when is_public_verification = 1 then 1 else 0 end) as public')
+            ->toBase()
+            ->first();
+
+        // Pagination (taille bornée : un per_page arbitraire chargerait toute la table)
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
         $verifications = $query->latest('verified_at')
             ->paginate($perPage)
             ->withQueryString();
@@ -112,6 +121,11 @@ class VerificationController extends Controller
         return Inertia::render('verifications/Index', [
             'verifications' => $formattedVerifications,
             'filters' => $request->only(['search', 'result', 'type', 'date_from', 'date_to']),
+            'stats' => [
+                'valid' => (int) ($counts->valid ?? 0),
+                'invalid' => (int) ($counts->invalid ?? 0),
+                'public' => (int) ($counts->public ?? 0),
+            ],
             'pagination' => [
                 'current_page' => $verifications->currentPage(),
                 'last_page' => $verifications->lastPage(),

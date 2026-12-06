@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\KeyPair;
 use App\Models\Signature;
+use App\Models\SignatureVerification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -104,5 +105,35 @@ class PaginationTest extends TestCase
             ->viewData('page')['props'];
 
         $this->assertArrayNotHasKey('signature_value', $props['signatures'][0]);
+    }
+
+    public function test_verification_counts_cover_every_page_not_only_the_one_displayed(): void
+    {
+        $user = User::factory()->create();
+        $signature = Signature::factory()->for($user, 'signer')->create();
+        SignatureVerification::factory()->count(16)->create(['signature_id' => $signature->id, 'result' => true]);
+        SignatureVerification::factory()->count(4)->create(['signature_id' => $signature->id, 'result' => false, 'is_public_verification' => true]);
+
+        $props = $this->actingAs($user)->get(route('verifications.index'))->assertOk()
+            ->viewData('page')['props'];
+
+        $this->assertCount(15, $props['verifications']);
+        $this->assertSame(20, $props['pagination']['total']);
+        $this->assertSame(['valid' => 16, 'invalid' => 4, 'public' => 4], $props['stats']);
+
+        // Les compteurs suivent les filtres, comme la liste.
+        $filtered = $this->actingAs($user)->get(route('verifications.index', ['result' => 'invalid']))
+            ->viewData('page')['props'];
+        $this->assertSame(['valid' => 0, 'invalid' => 4, 'public' => 4], $filtered['stats']);
+    }
+
+    public function test_verification_page_size_is_bounded(): void
+    {
+        $user = User::factory()->create();
+
+        $props = $this->actingAs($user)->get(route('verifications.index', ['per_page' => 1000000]))->assertOk()
+            ->viewData('page')['props'];
+
+        $this->assertSame(100, $props['pagination']['per_page']);
     }
 }
