@@ -78,18 +78,6 @@ class SignatureVerification extends Model
         return $query->where('verified_at', '>=', now()->subDays($days));
     }
 
-    // Accessors
-    public function getVerificationTypeLabelAttribute(): string
-    {
-        return match ($this->verification_type) {
-            'hash' => 'Vérification de Hash',
-            'signature' => 'Vérification de Signature',
-            'certificate' => 'Vérification de Certificat',
-            'timestamp' => 'Vérification d\'Horodatage',
-            default => 'Inconnu'
-        };
-    }
-
     // Méthodes
     public function generateVerificationToken(): string
     {

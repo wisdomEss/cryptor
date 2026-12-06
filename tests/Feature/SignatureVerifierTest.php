@@ -96,10 +96,13 @@ class SignatureVerifierTest extends TestCase
     public function test_messages_are_localized(): void
     {
         $this->assertSame('The document is authentic and the signature is valid.', $this->verifier->message(true, true, true));
-        $this->assertSame('Le document est authentique et la signature est valide.', $this->verifier->message(true, true, true, 'fr'));
         $this->assertSame('The document has been modified since it was signed.', $this->verifier->message(false, false, true));
-        $this->assertSame('La signature est invalide ou a été altérée.', $this->verifier->message(false, true, false, 'fr'));
         $this->assertSame('The document has been modified and the signature is invalid.', $this->verifier->message(false, false, false));
+
+        // Même service, langue de la requête : le message suit.
+        app()->setLocale('fr');
+        $this->assertSame('Le document est authentique et la signature est valide.', $this->verifier->message(true, true, true));
+        $this->assertSame('La signature est invalide ou a été altérée.', $this->verifier->message(false, true, false));
     }
 
     public function test_external_signature_parsing(): void

@@ -29,7 +29,7 @@ class SignatureManager
                 'validation_status' => 'valid',
                 'is_valid' => true,
                 'validated_at' => now(),
-                'validation_message' => $notes ?? 'Signature validated successfully',
+                'validation_message' => $notes ?? __('Signature validated successfully.'),
             ]);
 
             $this->journal($signature, $by, $client, true, [

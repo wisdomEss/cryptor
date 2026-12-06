@@ -73,7 +73,7 @@ class PublicVerificationTest extends TestCase
         $this->postJson(route('api.public.verify'), ['token' => 'inconnu'])
             ->assertOk()
             ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Token de vérification invalide.');
+            ->assertJsonPath('message', 'Invalid verification token.');
     }
 
     public function test_modified_document_without_signature_file_cannot_be_verified(): void
@@ -85,8 +85,8 @@ class PublicVerificationTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contenu FALSIFIE'),
         ])->assertStatus(422)->assertJsonPath('success', false)->assertJsonPath('details.signature_valid', false);
 
-        $this->assertStringContainsString('modifié depuis sa signature', $response->json('message'));
-        $this->assertStringNotContainsString('Erreur', $response->json('message'));
+        $this->assertStringContainsString('modified since it was signed', $response->json('message'));
+        $this->assertStringNotContainsString('Verification error', $response->json('message'));
     }
 
     public function test_external_signature_with_public_key_is_verified(): void
@@ -141,7 +141,7 @@ class PublicVerificationTest extends TestCase
         ])->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('verificationResult.success', true)
-                ->where('verificationResult.message', 'External signature is valid'));
+                ->where('verificationResult.message', 'The external signature is valid.'));
 
         $this->assertDatabaseHas('signatures_verifications', [
             'verification_type' => 'external',

@@ -191,11 +191,11 @@ class SignatureController extends Controller
                 \Log::error('Signature failed', ['exception' => $e, 'user_id' => auth()->id()]);
             }
 
-            return back()->withErrors(['error' => 'Failed to sign document: '.UserFacingException::safeMessage($e)]);
+            return back()->withErrors(['error' => __('Failed to sign document: :reason', ['reason' => UserFacingException::safeMessage($e)])]);
         }
 
         return redirect()->route('signatures.show', $signature->id)
-            ->with('success', 'Document signed successfully.');
+            ->with('success', __('Document signed successfully.'));
     }
 
     // ------------------------------------------------- cycle de vie
@@ -209,7 +209,7 @@ class SignatureController extends Controller
 
         return $this->act('validate', $id, fn () => $this->signatures->validate(
             $signature, $request->user(), $request->validation_notes, ClientContext::from($request)
-        ), redirect()->back(), 'Signature validated successfully.');
+        ), redirect()->back(), __('Signature validated successfully.'));
     }
 
     public function revoke(Request $request, $id)
@@ -220,7 +220,7 @@ class SignatureController extends Controller
 
         return $this->act('revoke', $id, fn () => $this->signatures->revoke(
             $signature, $request->user(), $request->revocation_reason, ClientContext::from($request)
-        ), redirect()->back(), 'Signature revoked successfully.');
+        ), redirect()->back(), __('Signature revoked successfully.'));
     }
 
     /** Supprime une signature et, si c'est la dernière sur le document, le document associé. */
@@ -229,7 +229,7 @@ class SignatureController extends Controller
         $signature = $this->ownedSignature($id, 'delete');
 
         return $this->act('delete', $id, fn () => $this->signatures->delete($signature),
-            redirect()->route('signatures.index'), 'Signature deleted successfully.');
+            redirect()->route('signatures.index'), __('Signature deleted successfully.'));
     }
 
     // ----------------------------------------------------------- helpers
@@ -248,7 +248,14 @@ class SignatureController extends Controller
         } catch (\Throwable $e) {
             \Log::error("Signature {$action} failed", ['exception' => $e, 'signature_id' => $id]);
 
-            return back()->withErrors(['error' => "Failed to {$action} signature."]);
+            // Une phrase complète par action : « Failed to :action » ne se traduit pas proprement.
+            $failure = match ($action) {
+                'validate' => __('Failed to validate signature.'),
+                'revoke' => __('Failed to revoke signature.'),
+                default => __('Failed to delete signature.'),
+            };
+
+            return back()->withErrors(['error' => $failure]);
         }
 
         return $onSuccess->with('success', $success);

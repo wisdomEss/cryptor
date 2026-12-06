@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\KeyPair;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -91,5 +92,33 @@ class TranslatedMessagesTest extends TestCase
 
         $this->assertSame('Réinitialisation du mot de passe', $mail->subject);
         $this->assertStringContainsString('Ce lien de réinitialisation expirera dans', $html);
+    }
+
+    public function test_public_api_answers_in_the_visitor_language(): void
+    {
+        // L'API publique n'est pas dans le groupe web : elle doit quand même suivre la langue.
+        $this->postJson('/api/public/verify', ['token' => 'inconnu'], ['Accept-Language' => 'fr-FR'])
+            ->assertJsonPath('message', 'Jeton de vérification invalide.');
+
+        $this->postJson('/api/public/verify', ['token' => 'inconnu'], ['Accept-Language' => 'en-US'])
+            ->assertJsonPath('message', 'Invalid verification token.');
+    }
+
+    public function test_business_rule_errors_and_flash_messages_are_translated(): void
+    {
+        $user = User::factory()->create();
+        $default = KeyPair::factory()->for($user)->create(['is_default' => true, 'is_active' => true]);
+        $other = KeyPair::factory()->for($user)->create(['is_default' => false, 'is_active' => true]);
+
+        // Règle métier (UserFacingException) : la clé par défaut ne se supprime pas.
+        $this->actingAs($user)->withUnencryptedCookie('locale', 'fr')
+            ->from("/keys/{$default->id}")
+            ->delete("/keys/{$default->id}")
+            ->assertSessionHas('error', 'Impossible de supprimer la clé par défaut. Définissez d\'abord une autre clé par défaut.');
+
+        // Réussite : message flash.
+        $this->actingAs($user)->withUnencryptedCookie('locale', 'fr')
+            ->post("/keys/{$other->id}/deactivate")
+            ->assertSessionHas('success', 'Clé désactivée.');
     }
 }

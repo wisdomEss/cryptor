@@ -12,8 +12,6 @@ use Inertia\Inertia;
 
 class PublicSignaturesController extends Controller
 {
-    private const LOCALE = 'fr';
-
     public function __construct(private readonly SignatureVerifier $verifier) {}
 
     /**
@@ -81,15 +79,15 @@ class PublicSignaturesController extends Controller
             if (! $verification) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Token de vérification invalide.',
+                    'message' => __('Invalid verification token.'),
                     'details' => [
                         'signature_valid' => false,
                         'document_integrity' => false,
-                        'signer' => 'Inconnu',
+                        'signer' => __('Unknown'),
                         'signed_at' => null,
-                        'algorithm' => 'Inconnu',
+                        'algorithm' => __('Unknown'),
                         'fingerprint' => '',
-                        'warning' => 'Le token fourni n\'existe pas dans notre système.',
+                        'warning' => __('This token does not exist in our system.'),
                     ],
                 ]);
             }
@@ -99,13 +97,13 @@ class PublicSignaturesController extends Controller
             if (! $signature) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Signature introuvable pour ce token.',
+                    'message' => __('No signature found for this token.'),
                     'details' => [
                         'signature_valid' => false,
                         'document_integrity' => false,
-                        'signer' => 'Inconnu',
+                        'signer' => __('Unknown'),
                         'signed_at' => null,
-                        'algorithm' => 'Inconnu',
+                        'algorithm' => __('Unknown'),
                         'fingerprint' => '',
                     ],
                 ]);
@@ -122,21 +120,21 @@ class PublicSignaturesController extends Controller
                 // Recalculé à chaque appel : une clé révoquée depuis apparaît comme telle.
                 'certificate_trust' => $this->verifier->certificateTrust($signature->keyPair?->certificate_data),
                 'timestamp' => $this->verifier->timestampStatus($signature),
-                'signer' => $signature->signer->name ?? 'Inconnu',
+                'signer' => $signature->signer->name ?? __('Unknown'),
                 'signed_at' => $signature->signed_at?->toIso8601String(),
                 'algorithm' => $signature->algorithm_used,
                 'fingerprint' => KeyFingerprint::short($signature->keyPair->public_key ?? ''),
-                'file_name' => $signature->file->original_file_name ?? 'Document inconnu',
+                'file_name' => $signature->file->original_file_name ?? __('Unknown document'),
                 'verification_date' => $verification->verified_at?->toIso8601String(),
             ];
 
             if (! $recheck['recomputed']) {
-                $details['warning'] = 'Le document n\'est plus conservé : l\'intégrité n\'a pas pu être recalculée.';
+                $details['warning'] = __('The document is no longer stored: its integrity could not be recomputed.');
             }
 
             if ($signature->keyPair && $signature->keyPair->certificate_data) {
                 $details['certificate_info'] = [
-                    'issuer' => $signature->keyPair->certificate_issuer ?? 'Inconnu',
+                    'issuer' => $signature->keyPair->certificate_issuer ?? __('Unknown'),
                     'valid_from' => $signature->keyPair->valid_from?->toIso8601String(),
                     'valid_to' => $signature->keyPair->valid_to?->toIso8601String(),
                 ];
@@ -152,7 +150,6 @@ class PublicSignaturesController extends Controller
                     $success,
                     $recheck['document_integrity'],
                     $recheck['signature_valid'],
-                    self::LOCALE
                 ),
                 'details' => $details,
                 'verification_id' => $verification->id,
@@ -164,13 +161,13 @@ class PublicSignaturesController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Erreur lors de la vérification : '.UserFacingException::safeMessage($e, UserFacingException::GENERIC_FR),
+                'message' => __('Verification error: :reason', ['reason' => UserFacingException::safeMessage($e)]),
                 'details' => [
                     'signature_valid' => false,
                     'document_integrity' => false,
-                    'signer' => 'Inconnu',
+                    'signer' => __('Unknown'),
                     'signed_at' => null,
-                    'algorithm' => 'Inconnu',
+                    'algorithm' => __('Unknown'),
                     'fingerprint' => '',
                 ],
             ], 500);
@@ -217,15 +214,15 @@ class PublicSignaturesController extends Controller
                 'success' => false,
                 'message' => $expected
                     ? $e->getMessage()
-                    : 'Erreur lors de la vérification : '.UserFacingException::GENERIC_FR,
+                    : __('Verification error: :reason', ['reason' => UserFacingException::generic()]),
                 'details' => [
                     'signature_valid' => false,
                     'document_integrity' => false,
-                    'signer' => 'Inconnu',
+                    'signer' => __('Unknown'),
                     'signed_at' => null,
-                    'algorithm' => 'Inconnu',
+                    'algorithm' => __('Unknown'),
                     'fingerprint' => '',
-                    'warning' => $expected ? 'Aucune signature n\'a pu être confirmée pour ce document.' : 'Le document n\'a pas pu être vérifié.',
+                    'warning' => $expected ? __('No signature could be confirmed for this document.') : __('The document could not be verified.'),
                 ],
             ], $expected ? 422 : 500);
         }
@@ -238,20 +235,19 @@ class PublicSignaturesController extends Controller
             verifierId: null,
             isPublic: true,
             withToken: true,
-            locale: self::LOCALE,
         );
 
         $signature = $r['signature'];
 
         return [
             'success' => $r['success'],
-            'message' => $this->verifier->message($r['success'], $r['document_integrity'], $r['signature_valid'], self::LOCALE),
+            'message' => $this->verifier->message($r['success'], $r['document_integrity'], $r['signature_valid']),
             'details' => [
                 'signature_valid' => $r['signature_valid'],
                 'document_integrity' => $r['document_integrity'],
                 'certificate_trust' => $r['certificate_trust'],
                 'timestamp' => $r['timestamp'],
-                'signer' => $signature->signer->name ?? 'Inconnu',
+                'signer' => $signature->signer->name ?? __('Unknown'),
                 'signed_at' => $signature->signed_at?->toIso8601String(),
                 'algorithm' => $signature->algorithm_used,
                 'fingerprint' => KeyFingerprint::short($signature->keyPair->public_key ?? ''),
@@ -269,23 +265,22 @@ class PublicSignaturesController extends Controller
             verifierId: null,
             isPublic: true,
             withToken: true,
-            locale: self::LOCALE,
         );
 
         $data = $r['data'];
 
         return [
             'success' => $r['success'],
-            'message' => $this->verifier->text($r['success'] ? 'external_valid' : 'external_invalid', self::LOCALE),
+            'message' => $this->verifier->text($r['success'] ? 'external_valid' : 'external_invalid'),
             'details' => [
                 'signature_valid' => $r['signature_valid'],
                 'document_integrity' => $r['document_integrity'],
                 'certificate_trust' => $r['certificate_trust'],
-                'signer' => $data['signer'] ?? 'Signataire externe',
+                'signer' => $data['signer'] ?? __('External signer'),
                 'signed_at' => $data['timestamp'] ?? null,
-                'algorithm' => $data['algorithm'] ?? 'Inconnu',
+                'algorithm' => $data['algorithm'] ?? __('Unknown'),
                 'fingerprint' => KeyFingerprint::short($r['public_key']),
-                'warning' => 'Document externe - non enregistré dans notre système',
+                'warning' => __('External document: not registered in our system.'),
             ],
             'verification_id' => $r['verification']->id,
             'token' => $r['verification']->verification_token,

@@ -23,7 +23,7 @@ class FileController extends Controller
         $relativePath = $fileSigned->getRawOriginal('file_path');
 
         if (! Storage::disk('local')->exists($relativePath)) {
-            abort(404, 'File not found on disk.');
+            abort(404, __('File not found.'));
         }
 
         return Storage::disk('local')->download(

@@ -82,7 +82,7 @@ class KeyController extends Controller
         $this->keys->create($request->user(), $validated, ClientContext::from($request));
 
         return redirect()->route('keys.index')
-            ->with('success', 'Key pair generated successfully.');
+            ->with('success', __('Key pair generated successfully.'));
     }
 
     public function revoked()
@@ -129,14 +129,14 @@ class KeyController extends Controller
             'valid_to' => 'nullable|date|after:today',
         ]);
 
-        return $this->act(fn () => $this->keys->update($key, $validated), route('keys.show', $id), 'Key updated successfully.');
+        return $this->act(fn () => $this->keys->update($key, $validated), route('keys.show', $id), __('Key updated successfully.'));
     }
 
     public function destroy($id)
     {
         $key = $this->ownedKey($id, 'delete');
 
-        return $this->act(fn () => $this->keys->delete($key), route('keys.index'), 'Key deleted successfully.');
+        return $this->act(fn () => $this->keys->delete($key), route('keys.index'), __('Key deleted successfully.'));
     }
 
     public function revoke(Request $request, $id)
@@ -145,28 +145,28 @@ class KeyController extends Controller
 
         $validated = $request->validate(['reason' => 'nullable|string|max:500']);
 
-        return $this->act(fn () => $this->keys->revoke($key, $validated['reason'] ?? null), route('keys.show', $id), 'Key revoked successfully.');
+        return $this->act(fn () => $this->keys->revoke($key, $validated['reason'] ?? null), route('keys.show', $id), __('Key revoked successfully.'));
     }
 
     public function activate($id)
     {
         $key = $this->ownedKey($id, 'update');
 
-        return $this->act(fn () => $this->keys->activate($key), route('keys.show', $id), 'Key activated successfully.');
+        return $this->act(fn () => $this->keys->activate($key), route('keys.show', $id), __('Key activated successfully.'));
     }
 
     public function deactivate($id)
     {
         $key = $this->ownedKey($id, 'update');
 
-        return $this->act(fn () => $this->keys->deactivate($key), route('keys.show', $id), 'Key deactivated successfully.');
+        return $this->act(fn () => $this->keys->deactivate($key), route('keys.show', $id), __('Key deactivated successfully.'));
     }
 
     public function setDefault($id)
     {
         $key = $this->ownedKey($id, 'update');
 
-        return $this->act(fn () => $this->keys->setDefault($key), route('keys.show', $id), 'Key set as default successfully.');
+        return $this->act(fn () => $this->keys->setDefault($key), route('keys.show', $id), __('Key set as default successfully.'));
     }
 
     // ------------------------------------------------------------ exports
@@ -251,7 +251,7 @@ class KeyController extends Controller
         }
 
         return redirect()->route('keys.show', $key->id)
-            ->with('success', 'Key imported successfully.');
+            ->with('success', __('Key imported successfully.'));
     }
 
     // ----------------------------------------------------------- helpers

@@ -63,7 +63,7 @@ class ErrorDisclosureTest extends TestCase
         $this->assertStringNotContainsString('SQLSTATE', $response->getContent());
         $this->assertStringNotContainsString('secret_column', $response->getContent());
         $this->assertStringNotContainsString('signatures_verifications', $response->getContent());
-        $this->assertStringContainsString('Une erreur inattendue', $response->json('message'));
+        $this->assertStringContainsString('An unexpected error occurred', $response->json('message'));
 
         Log::shouldHaveReceived('error')->withArgs(fn ($message, $context = []) => str_contains($message, 'Public verification by upload failed') && isset($context['exception']));
     }
@@ -76,7 +76,7 @@ class ErrorDisclosureTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('inconnu.txt', 'document jamais signé'),
         ])->assertStatus(422)
             ->assertJsonPath('success', false)
-            ->assertJsonPath('message', app(SignatureVerifier::class)->text('unknown_document', 'fr'));
+            ->assertJsonPath('message', app(SignatureVerifier::class)->text('unknown_document'));
 
         // Un résultat attendu n'est pas une erreur : rien dans les logs d'erreur.
         Log::shouldNotHaveReceived('error');
@@ -132,6 +132,9 @@ class ErrorDisclosureTest extends TestCase
     {
         $this->assertSame('visible', UserFacingException::safeMessage(new UserFacingException('visible')));
         $this->assertSame(UserFacingException::GENERIC, UserFacingException::safeMessage(new \RuntimeException('secret')));
-        $this->assertSame('générique', UserFacingException::safeMessage(new \Exception('secret'), 'générique'));
+
+        // Le message générique suit la langue de la requête.
+        app()->setLocale('fr');
+        $this->assertSame('Une erreur inattendue est survenue. Veuillez réessayer.', UserFacingException::safeMessage(new \Exception('secret')));
     }
 }

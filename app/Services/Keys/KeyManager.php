@@ -92,8 +92,9 @@ class KeyManager
                 $data['valid_to'] = Carbon::createFromTimestamp($certificateEnd);
             } elseif (Carbon::parse($data['valid_to'])->timestamp > $certificateEnd) {
                 throw new UserFacingException(
-                    'The key cannot be valid beyond its certificate ('.Carbon::createFromTimestamp($certificateEnd)->toDateString().').',
-                    'valid_to'
+                    'The key cannot be valid beyond its certificate (:date).',
+                    'valid_to',
+                    ['date' => Carbon::createFromTimestamp($certificateEnd)->toDateString()],
                 );
             }
         }

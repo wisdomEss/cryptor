@@ -29,39 +29,24 @@ class SignatureVerifier
         private readonly TimestampAuthority $timestamps = new TimestampAuthority,
     ) {}
 
-    /** Messages utilisateur : l'UI connectée est en anglais, la page publique en français. */
+    /** Messages utilisateur (texte source anglais, traduit dans la langue de la requête par __()). */
     private const MESSAGES = [
-        'en' => [
-            'authentic' => 'The document is authentic and the signature is valid.',
-            'modified_and_invalid' => 'The document has been modified and the signature is invalid.',
-            'modified' => 'The document has been modified since it was signed.',
-            'invalid' => 'The signature is invalid or has been tampered with.',
-            'failed' => 'Verification failed.',
-            'no_signature' => 'No signature found for this document.',
-            'unknown_document' => 'This document is not recognised: it was not signed on this platform, or it has been modified since it was signed. To verify an external signature, attach its signature file (.p7s).',
-            'invalid_format' => 'Invalid signature format.',
-            'no_public_key' => 'No public key found in the signature.',
-            'external_valid' => 'External signature is valid',
-            'external_invalid' => 'External signature is invalid',
-        ],
-        'fr' => [
-            'authentic' => 'Le document est authentique et la signature est valide.',
-            'modified_and_invalid' => 'Le document a été modifié et la signature est invalide.',
-            'modified' => 'Le document a été modifié depuis sa signature.',
-            'invalid' => 'La signature est invalide ou a été altérée.',
-            'failed' => 'La vérification a échoué.',
-            'no_signature' => 'Aucune signature trouvée pour ce document.',
-            'unknown_document' => 'Ce document n\'est pas reconnu : il n\'a pas été signé sur cette plateforme, ou il a été modifié depuis sa signature. Pour vérifier une signature externe, joignez son fichier (.p7s).',
-            'invalid_format' => 'Format de signature invalide.',
-            'no_public_key' => 'Aucune clé publique trouvée dans la signature.',
-            'external_valid' => 'La signature externe est valide',
-            'external_invalid' => 'La signature externe est invalide',
-        ],
+        'authentic' => 'The document is authentic and the signature is valid.',
+        'modified_and_invalid' => 'The document has been modified and the signature is invalid.',
+        'modified' => 'The document has been modified since it was signed.',
+        'invalid' => 'The signature is invalid or has been tampered with.',
+        'failed' => 'Verification failed.',
+        'no_signature' => 'No signature found for this document.',
+        'unknown_document' => 'This document is not recognised: it was not signed on this platform, or it has been modified since it was signed. To verify an external signature, attach its signature file (.p7s).',
+        'invalid_format' => 'Invalid signature format.',
+        'no_public_key' => 'No public key found in the signature.',
+        'external_valid' => 'The external signature is valid.',
+        'external_invalid' => 'The external signature is invalid.',
     ];
 
-    public function text(string $key, string $locale = 'en'): string
+    public function text(string $key): string
     {
-        return self::MESSAGES[$locale][$key] ?? self::MESSAGES['en'][$key] ?? $key;
+        return isset(self::MESSAGES[$key]) ? __(self::MESSAGES[$key]) : $key;
     }
 
     /**
@@ -105,7 +90,7 @@ class SignatureVerifier
     }
 
     /** Message de synthèse d'une vérification de document interne. */
-    public function message(bool $success, bool $documentIntegrity, bool $signatureValid, string $locale = 'en'): string
+    public function message(bool $success, bool $documentIntegrity, bool $signatureValid): string
     {
         return $this->text(match (true) {
             $success => 'authentic',
@@ -113,7 +98,7 @@ class SignatureVerifier
             ! $documentIntegrity => 'modified',
             ! $signatureValid => 'invalid',
             default => 'failed',
-        }, $locale);
+        });
     }
 
     /** Retrouve un document déjà signé dans le système à partir de son empreinte SHA-256. */
@@ -136,7 +121,6 @@ class SignatureVerifier
         ?int $verifierId,
         bool $isPublic,
         bool $withToken,
-        string $locale = 'en',
     ): array {
         $signature = $fileSigned->signatures()
             ->with(['keyPair', 'signer'])
@@ -144,7 +128,7 @@ class SignatureVerifier
             ->first();
 
         if (! $signature) {
-            throw new UserFacingException($this->text('no_signature', $locale));
+            throw new UserFacingException($this->text('no_signature'));
         }
 
         $currentHash = hash_file('sha256', $file->getRealPath());
@@ -207,16 +191,15 @@ class SignatureVerifier
         ?int $verifierId,
         bool $isPublic,
         bool $withToken,
-        string $locale = 'en',
     ): array {
         if (! $signatureFile) {
-            throw new UserFacingException($this->text('unknown_document', $locale));
+            throw new UserFacingException($this->text('unknown_document'));
         }
 
         $data = $this->parseExternalSignature((string) file_get_contents($signatureFile->getRealPath()));
 
         if (! $data || ! isset($data['signature'])) {
-            throw new UserFacingException($this->text('invalid_format', $locale));
+            throw new UserFacingException($this->text('invalid_format'));
         }
 
         if (isset($data['cms'])) {
@@ -239,7 +222,7 @@ class SignatureVerifier
         }
 
         if (! $publicKey) {
-            throw new UserFacingException($this->text(isset($data['cms']) ? 'invalid_format' : 'no_public_key', $locale));
+            throw new UserFacingException($this->text(isset($data['cms']) ? 'invalid_format' : 'no_public_key'));
         }
 
         $certificateTrust = $this->certificateTrust($cmsResult['signers'][0] ?? null);

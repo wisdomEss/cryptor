@@ -98,8 +98,8 @@ class VerificationController extends Controller
                 'token' => $verif->verification_token,
                 'signature' => [
                     'id' => $verif->signature->id,
-                    'file_name' => $verif->signature->file->original_file_name ?? 'Unknown',
-                    'signer_name' => $verif->signature->signer->name ?? 'Unknown',
+                    'file_name' => $verif->signature->file->original_file_name ?? __('Unknown'),
+                    'signer_name' => $verif->signature->signer->name ?? __('Unknown'),
                 ],
                 'verifier' => $verif->verifier ? [
                     'id' => $verif->verifier->id,
@@ -168,7 +168,7 @@ class VerificationController extends Controller
                 'recentSignatures' => $this->getRecentSignatures(),
                 'verificationResult' => [
                     'success' => false,
-                    'message' => 'Verification failed: '.UserFacingException::safeMessage($e),
+                    'message' => __('Verification failed: :reason', ['reason' => UserFacingException::safeMessage($e)]),
                     'details' => [],
                 ],
             ]);
@@ -194,7 +194,7 @@ class VerificationController extends Controller
                 'document_integrity' => $r['document_integrity'],
                 'certificate_trust' => $r['certificate_trust'],
                 'timestamp' => $r['timestamp'],
-                'signer' => $signature->signer->name ?? 'Unknown',
+                'signer' => $signature->signer->name ?? __('Unknown'),
                 'signed_at' => $signature->signed_at->toIso8601String(),
                 'algorithm' => $signature->algorithm_used,
                 'fingerprint' => KeyFingerprint::short($signature->keyPair->public_key ?? ''),
