@@ -54,7 +54,7 @@ class TranslationCoverageTest extends TestCase
     }
 
     /**
-     * Clés littérales de t('...') et $t('...') dans le front (hors fichiers générés par Wayfinder).
+     * Clés littérales de t('...'), $t('...'), tc('...') et $tc('...') dans le front (hors fichiers générés par Wayfinder).
      *
      * @return list<string>
      */
@@ -68,7 +68,7 @@ class TranslationCoverageTest extends TestCase
                 continue;
             }
 
-            preg_match_all('/(?<![\w.])\$?t\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)")/', $file->getContents(), $m);
+            preg_match_all('/(?<![\w.])\$?tc?\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)")/', $file->getContents(), $m);
 
             foreach ($m[1] as $i => $single) {
                 $strings[] = stripslashes($single !== '' ? $single : $m[2][$i]);
@@ -101,6 +101,7 @@ class TranslationCoverageTest extends TestCase
         $this->assertContains('Log in to your account', $interface);
         $this->assertContains("Don't have an account?", $interface);
         $this->assertContains(':first–:last of :total', $interface);
+        $this->assertContains(':count key found|:count keys found', $interface);
     }
 
     public function test_french_file_has_no_empty_translation(): void

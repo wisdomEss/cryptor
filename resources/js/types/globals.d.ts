@@ -1,4 +1,4 @@
-import type { t as translate } from '@/lib/i18n';
+import type { t as translate, tc as translateChoice } from '@/lib/i18n';
 import type { AppPageProps } from './index';
 
 // Extend ImportMeta interface for Vite...
@@ -25,5 +25,7 @@ declare module 'vue' {
         $headManager: ReturnType<typeof createHeadManager>;
         /** Traduction d'un texte source anglais (voir lib/i18n.ts). */
         $t: typeof translate;
+        /** Traduction avec pluriel (voir lib/i18n.ts). */
+        $tc: typeof translateChoice;
     }
 }

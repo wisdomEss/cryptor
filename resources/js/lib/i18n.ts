@@ -60,3 +60,22 @@ export function t(key: string, replace: Replacements = {}): string {
 
     return text;
 }
+
+/**
+ * Traduction avec pluriel, au format de Laravel (trans_choice) : « singulier|pluriel ».
+ * La forme dépend des règles de la langue : en français 0 et 1 sont au singulier,
+ * en anglais seul 1 l'est. `:count` est remplacé par le nombre.
+ *
+ * tc(':count key found|:count keys found', total)
+ */
+export function tc(
+    key: string,
+    count: number,
+    replace: Replacements = {},
+): string {
+    const forms = t(key, { count, ...replace }).split('|');
+    const one =
+        new Intl.PluralRules(current.value || 'en').select(count) === 'one';
+
+    return (one ? forms[0] : (forms[1] ?? forms[0])).trim();
+}

@@ -28,24 +28,25 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Keys',
+        title: t('Keys'),
         href: keyRoutes.index.url(),
     },
     {
-        title: 'Generate Key',
+        title: t('Generate Key'),
         href: keyRoutes.create.url(),
     },
-];
+]);
 
 interface KeyForm {
     key_name: string;
@@ -67,29 +68,32 @@ const showAdvanced = ref(false);
 
 const isSubmitting = computed(() => form.processing);
 
-const algorithmDescriptions = {
+// computed : les textes suivent un changement de langue sans recharger la page.
+const algorithmDescriptions = computed(() => ({
     rsa: {
         title: 'RSA',
-        description:
-            'Rivest-Shamir-Adleman - Standard industriel largement supporté',
+        description: t(
+            'Rivest–Shamir–Adleman: the widely supported industry standard',
+        ),
         strengths: [
-            'Très compatible',
-            'Bon pour le chiffrement',
-            'Testé et approuvé',
+            t('Very widely supported'),
+            t('Long track record'),
+            t('Also suited to encryption'),
         ],
         weaknesses: [
-            'Plus lent que ECDSA',
-            'Clés plus longues pour même sécurité',
+            t('Slower than ECDSA'),
+            t('Longer keys for the same security level'),
         ],
     },
     ecdsa: {
         title: 'ECDSA',
-        description:
-            'Elliptic Curve Digital Signature Algorithm - Plus rapide avec des clés plus courtes',
-        strengths: ['Clés plus courtes', 'Plus rapide', 'Bonne sécurité'],
-        weaknesses: ['Moins compatible que RSA', 'Plus complexe'],
+        description: t(
+            'Elliptic Curve Digital Signature Algorithm: faster, with shorter keys',
+        ),
+        strengths: [t('Shorter keys'), t('Faster'), t('Strong security')],
+        weaknesses: [t('Less widely supported than RSA'), t('More complex')],
     },
-};
+}));
 
 const submitForm = () => {
     form.post(keyRoutes.store.url());
@@ -97,7 +101,7 @@ const submitForm = () => {
 </script>
 
 <template>
-    <Head title="Generate Key Pair" />
+    <Head :title="$t('Generate Key Pair')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
@@ -110,11 +114,14 @@ const submitForm = () => {
                 </Button>
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight">
-                        Generate Key Pair
+                        {{ $t('Generate Key Pair') }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
-                        Create a new cryptographic key pair for signing
-                        documents
+                        {{
+                            $t(
+                                'Create a new cryptographic key pair for signing documents',
+                            )
+                        }}
                     </p>
                 </div>
             </div>
@@ -123,31 +130,42 @@ const submitForm = () => {
                 <form @submit.prevent="submitForm">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Key Configuration</CardTitle>
+                            <CardTitle>{{ $t('Key Configuration') }}</CardTitle>
                             <CardDescription>
-                                Choose the algorithm and parameters for your key
-                                pair
+                                {{
+                                    $t(
+                                        'Choose the algorithm and parameters for your key pair',
+                                    )
+                                }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-6">
                             <!-- Key Name -->
                             <div class="grid gap-2">
-                                <Label for="key_name">Key Name</Label>
+                                <Label for="key_name">{{
+                                    $t('Key Name')
+                                }}</Label>
                                 <Input
                                     id="key_name"
                                     v-model="form.key_name"
-                                    placeholder="e.g., My Signing Key 2026"
+                                    :placeholder="
+                                        $t('e.g., My Signing Key 2026')
+                                    "
                                     required
                                 />
                                 <p class="text-sm text-muted-foreground">
-                                    A friendly name to identify this key
+                                    {{
+                                        $t(
+                                            'A friendly name to identify this key',
+                                        )
+                                    }}
                                 </p>
                                 <InputError :message="form.errors.key_name" />
                             </div>
 
                             <!-- Algorithm Selection -->
                             <div class="grid gap-2">
-                                <Label>Algorithm</Label>
+                                <Label>{{ $t('Algorithm') }}</Label>
                                 <Tabs v-model="form.algorithm" class="w-full">
                                     <TabsList class="grid w-full grid-cols-2">
                                         <TabsTrigger value="rsa"
@@ -179,7 +197,9 @@ const submitForm = () => {
                                                 <div>
                                                     <span
                                                         class="text-xs font-medium"
-                                                        >Advantages</span
+                                                        >{{
+                                                            $t('Advantages')
+                                                        }}</span
                                                     >
                                                     <ul
                                                         class="mt-1 list-inside list-disc text-xs text-muted-foreground"
@@ -196,7 +216,9 @@ const submitForm = () => {
                                                 <div>
                                                     <span
                                                         class="text-xs font-medium"
-                                                        >Considerations</span
+                                                        >{{
+                                                            $t('Considerations')
+                                                        }}</span
                                                     >
                                                     <ul
                                                         class="mt-1 list-inside list-disc text-xs text-muted-foreground"
@@ -235,7 +257,9 @@ const submitForm = () => {
                                                 <div>
                                                     <span
                                                         class="text-xs font-medium"
-                                                        >Advantages</span
+                                                        >{{
+                                                            $t('Advantages')
+                                                        }}</span
                                                     >
                                                     <ul
                                                         class="mt-1 list-inside list-disc text-xs text-muted-foreground"
@@ -253,7 +277,9 @@ const submitForm = () => {
                                                 <div>
                                                     <span
                                                         class="text-xs font-medium"
-                                                        >Considerations</span
+                                                        >{{
+                                                            $t('Considerations')
+                                                        }}</span
                                                     >
                                                     <ul
                                                         class="mt-1 list-inside list-disc text-xs text-muted-foreground"
@@ -280,7 +306,7 @@ const submitForm = () => {
                                 v-if="form.algorithm === 'rsa'"
                                 class="grid gap-2"
                             >
-                                <Label>Key Size</Label>
+                                <Label>{{ $t('Key Size') }}</Label>
                                 <RadioGroup
                                     v-model="form.key_size"
                                     class="flex gap-4"
@@ -294,7 +320,7 @@ const submitForm = () => {
                                             for="key_size_2048"
                                             class="cursor-pointer font-normal"
                                         >
-                                            2048 bits (recommended)
+                                            {{ $t('2048 bits (recommended)') }}
                                         </Label>
                                     </div>
                                     <div class="flex items-center gap-2">
@@ -306,49 +332,58 @@ const submitForm = () => {
                                             for="key_size_4096"
                                             class="cursor-pointer font-normal"
                                         >
-                                            4096 bits (more secure)
+                                            {{ $t('4096 bits (more secure)') }}
                                         </Label>
                                     </div>
                                 </RadioGroup>
                                 <p class="text-sm text-muted-foreground">
-                                    Larger keys are more secure but slower to
-                                    generate and use
+                                    {{
+                                        $t(
+                                            'Larger keys are more secure but slower to generate and use',
+                                        )
+                                    }}
                                 </p>
                                 <InputError :message="form.errors.key_size" />
                             </div>
 
                             <!-- Validity Period -->
                             <div class="grid gap-2">
-                                <Label>Validity Period</Label>
+                                <Label>{{ $t('Validity Period') }}</Label>
                                 <Select v-model="form.valid_days">
                                     <SelectTrigger>
                                         <SelectValue
-                                            placeholder="Select validity period"
+                                            :placeholder="
+                                                $t('Select validity period')
+                                            "
                                         />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="30"
-                                            >30 days</SelectItem
-                                        >
-                                        <SelectItem value="90"
-                                            >90 days</SelectItem
-                                        >
-                                        <SelectItem value="180"
-                                            >6 months</SelectItem
-                                        >
-                                        <SelectItem value="365"
-                                            >1 year</SelectItem
-                                        >
-                                        <SelectItem value="730"
-                                            >2 years</SelectItem
-                                        >
-                                        <SelectItem value="3650"
-                                            >10 years (maximum)</SelectItem
-                                        >
+                                        <SelectItem value="30">{{
+                                            $t('30 days')
+                                        }}</SelectItem>
+                                        <SelectItem value="90">{{
+                                            $t('90 days')
+                                        }}</SelectItem>
+                                        <SelectItem value="180">{{
+                                            $t('6 months')
+                                        }}</SelectItem>
+                                        <SelectItem value="365">{{
+                                            $t('1 year')
+                                        }}</SelectItem>
+                                        <SelectItem value="730">{{
+                                            $t('2 years')
+                                        }}</SelectItem>
+                                        <SelectItem value="3650">{{
+                                            $t('10 years (maximum)')
+                                        }}</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <p class="text-sm text-muted-foreground">
-                                    How long this key should remain valid
+                                    {{
+                                        $t(
+                                            'How long this key should remain valid',
+                                        )
+                                    }}
                                 </p>
                                 <InputError :message="form.errors.valid_days" />
                             </div>
@@ -361,8 +396,11 @@ const submitForm = () => {
                                     class="h-auto p-0 font-normal"
                                     @click="showAdvanced = !showAdvanced"
                                 >
-                                    {{ showAdvanced ? 'Hide' : 'Show' }}
-                                    advanced options
+                                    {{
+                                        showAdvanced
+                                            ? $t('Hide advanced options')
+                                            : $t('Show advanced options')
+                                    }}
                                 </Button>
 
                                 <div
@@ -374,14 +412,17 @@ const submitForm = () => {
                                         v-model="form.set_as_default"
                                     />
                                     <div class="grid gap-1 leading-none">
-                                        <Label for="set_as_default"
-                                            >Set as default key</Label
-                                        >
+                                        <Label for="set_as_default">{{
+                                            $t('Set as default key')
+                                        }}</Label>
                                         <p
                                             class="text-sm text-muted-foreground"
                                         >
-                                            Use this key by default for new
-                                            signatures
+                                            {{
+                                                $t(
+                                                    'Use this key by default for new signatures',
+                                                )
+                                            }}
                                         </p>
                                     </div>
                                 </div>
@@ -390,19 +431,22 @@ const submitForm = () => {
                             <!-- Security Notice -->
                             <Alert>
                                 <Info class="h-4 w-4" />
-                                <AlertTitle>Security Notice</AlertTitle>
+                                <AlertTitle>{{
+                                    $t('Security Notice')
+                                }}</AlertTitle>
                                 <AlertDescription>
-                                    Your private key will be encrypted and
-                                    stored securely. However, you should always
-                                    keep a backup of your keys in a safe
-                                    location.
+                                    {{
+                                        $t(
+                                            'Your private key will be encrypted and stored securely. However, you should always keep a backup of your keys in a safe location.',
+                                        )
+                                    }}
                                 </AlertDescription>
                             </Alert>
                         </CardContent>
                         <CardFooter class="flex justify-between">
                             <Button type="button" variant="outline" as-child>
                                 <Link :href="keyRoutes.index.url()">
-                                    Cancel
+                                    {{ $t('Cancel') }}
                                 </Link>
                             </Button>
                             <Button type="submit" :disabled="isSubmitting">
@@ -411,7 +455,7 @@ const submitForm = () => {
                                     class="mr-2 h-4 w-4 animate-spin"
                                 />
                                 <KeyRound v-else class="mr-2 h-4 w-4" />
-                                Generate Key Pair
+                                {{ $t('Generate Key Pair') }}
                             </Button>
                         </CardFooter>
                     </Card>

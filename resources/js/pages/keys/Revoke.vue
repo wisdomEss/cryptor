@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { Ban, Copy, Eye, KeyRound } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 import Pagination, { type PaginationMeta } from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
@@ -40,11 +42,11 @@ const props = defineProps<{
     pagination?: PaginationMeta | null;
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: dashboard.url() },
-    { title: 'My Keys', href: keyRoutes.index.url() },
-    { title: 'Revoked', href: keyRoutes.revoked.url() },
-];
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { title: t('Dashboard'), href: dashboard.url() },
+    { title: t('My Keys'), href: keyRoutes.index.url() },
+    { title: t('Revoked'), href: keyRoutes.revoked.url() },
+]);
 
 const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -52,37 +54,44 @@ const copyToClipboard = (text: string) => {
 </script>
 
 <template>
-    <Head title="Revoked Keys" />
+    <Head :title="$t('Revoked Keys')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight">Revoked Keys</h1>
+                <h1 class="text-2xl font-bold tracking-tight">
+                    {{ $t('Revoked Keys') }}
+                </h1>
                 <p class="text-sm text-muted-foreground">
-                    Keys that have been revoked and can no longer be used to
-                    sign documents
+                    {{
+                        $t(
+                            'Keys that have been revoked and can no longer be used to sign documents',
+                        )
+                    }}
                 </p>
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Revoked Keys</CardTitle>
+                    <CardTitle>{{ $t('Revoked Keys') }}</CardTitle>
                     <CardDescription>
-                        {{ props.pagination?.total ?? keys.length }} key{{
-                            (props.pagination?.total ?? keys.length) !== 1
-                                ? 's'
-                                : ''
+                        {{
+                            $tc(
+                                ':count key revoked|:count keys revoked',
+                                props.pagination?.total ?? keys.length,
+                            )
                         }}
-                        revoked
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Name / Fingerprint</TableHead>
-                                <TableHead>Algorithm</TableHead>
-                                <TableHead>Revoked at</TableHead>
+                                <TableHead>{{
+                                    $t('Name / Fingerprint')
+                                }}</TableHead>
+                                <TableHead>{{ $t('Algorithm') }}</TableHead>
+                                <TableHead>{{ $t('Revoked at') }}</TableHead>
                                 <TableHead class="text-right"
                                     >Actions</TableHead
                                 >
@@ -95,7 +104,7 @@ const copyToClipboard = (text: string) => {
                                         class="flex flex-col items-center justify-center text-muted-foreground"
                                     >
                                         <Ban class="mb-2 h-8 w-8 opacity-50" />
-                                        <p>No revoked keys</p>
+                                        <p>{{ $t('No revoked keys') }}</p>
                                     </div>
                                 </TableCell>
                             </TableRow>
@@ -140,7 +149,7 @@ const copyToClipboard = (text: string) => {
 
                                 <TableCell>
                                     <span class="text-sm text-muted-foreground">
-                                        {{ key.revoked_at ?? 'Unknown' }}
+                                        {{ key.revoked_at ?? $t('Unknown') }}
                                     </span>
                                 </TableCell>
 
@@ -150,7 +159,7 @@ const copyToClipboard = (text: string) => {
                                             :href="keyRoutes.show.url(key.id)"
                                         >
                                             <Eye class="mr-2 h-4 w-4" />
-                                            View
+                                            {{ $t('View') }}
                                         </Link>
                                     </Button>
                                 </TableCell>

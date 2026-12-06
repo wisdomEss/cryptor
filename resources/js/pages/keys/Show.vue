@@ -23,7 +23,7 @@ import {
     FileKey,
     History,
 } from 'lucide-vue-next';
-import { reactive, ref } from 'vue';
+import { reactive, ref, computed } from 'vue';
 
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -64,6 +64,7 @@ import {
 } from '@/components/ui/tooltip';
 import { usePostDownload } from '@/composables/usePostDownload';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { type BreadcrumbItem } from '@/types';
@@ -95,20 +96,20 @@ const props = defineProps<{
     keyData: KeyDetails;
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'Keys',
+        title: t('Keys'),
         href: keyRoutes.index.url(),
     },
     {
         title: props.keyData.key_name,
         href: keyRoutes.show.url(props.keyData.id),
     },
-];
+]);
 
 // État local
 const showPublicKey = ref(false);
@@ -151,27 +152,27 @@ const getStatusBadge = () => {
     if (key.is_revoked) {
         return {
             color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-            label: 'Revoked',
+            label: t('Revoked'),
             icon: Ban,
         };
     }
     if (!key.is_active) {
         return {
             color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-            label: 'Inactive',
+            label: t('Inactive'),
             icon: XCircle,
         };
     }
     if (key.valid_to && new Date(key.valid_to) < new Date()) {
         return {
             color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
-            label: 'Expired',
+            label: t('Expired'),
             icon: AlertCircle,
         };
     }
     return {
         color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
-        label: 'Active',
+        label: t('Active'),
         icon: CheckCircle2,
     };
 };
@@ -179,7 +180,7 @@ const getStatusBadge = () => {
 const getValidityStatus = () => {
     const key = props.keyData;
     if (!key.valid_from && !key.valid_to)
-        return { label: 'Never expires', color: 'text-muted-foreground' };
+        return { label: t('Never expires'), color: 'text-muted-foreground' };
 
     const now = new Date();
     const validFrom = key.valid_from ? new Date(key.valid_from) : null;
@@ -187,12 +188,12 @@ const getValidityStatus = () => {
 
     if (validFrom && validFrom > now) {
         return {
-            label: 'Not yet valid',
+            label: t('Not yet valid'),
             color: 'text-yellow-600 dark:text-yellow-500',
         };
     }
     if (validTo && validTo < now) {
-        return { label: 'Expired', color: 'text-red-600 dark:text-red-500' };
+        return { label: t('Expired'), color: 'text-red-600 dark:text-red-500' };
     }
     if (validTo) {
         const daysLeft = Math.ceil(
@@ -209,7 +210,7 @@ const getValidityStatus = () => {
             color: 'text-green-600 dark:text-green-500',
         };
     }
-    return { label: 'Valid', color: 'text-green-600 dark:text-green-500' };
+    return { label: t('Valid'), color: 'text-green-600 dark:text-green-500' };
 };
 
 const handleRevoke = () => {
@@ -291,7 +292,7 @@ const validityStatus = getValidityStatus();
                                 class="bg-yellow-50 dark:bg-yellow-950"
                             >
                                 <Star class="mr-1 h-3 w-3 fill-yellow-500" />
-                                Default
+                                {{ $t('Default') }}
                             </Badge>
                         </div>
                         <div class="mt-1 flex items-center gap-2">
@@ -317,7 +318,7 @@ const validityStatus = getValidityStatus();
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        Copy fingerprint
+                                        {{ $t('Copy fingerprint') }}
                                     </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>
@@ -334,14 +335,16 @@ const validityStatus = getValidityStatus();
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" class="w-56">
-                        <DropdownMenuLabel>Key Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>{{
+                            $t('Key Actions')
+                        }}</DropdownMenuLabel>
 
                         <DropdownMenuItem
                             v-if="!keyData.is_default"
                             @click="handleSetDefault"
                         >
                             <Star class="mr-2 h-4 w-4" />
-                            Set as Default
+                            {{ $t('Set as Default') }}
                         </DropdownMenuItem>
 
                         <DropdownMenuSeparator />
@@ -353,13 +356,13 @@ const validityStatus = getValidityStatus();
                                 class="flex items-center"
                             >
                                 <Download class="mr-2 h-4 w-4" />
-                                Download Public Key
+                                {{ $t('Download Public Key') }}
                             </Link>
                         </DropdownMenuItem>
 
                         <DropdownMenuItem @click="showPasswordDialog = true">
                             <Lock class="mr-2 h-4 w-4" />
-                            Export encrypted backup (.p12)
+                            {{ $t('Export encrypted backup (.p12)') }}
                         </DropdownMenuItem>
 
                         <DropdownMenuSeparator />
@@ -371,7 +374,7 @@ const validityStatus = getValidityStatus();
                                 class="flex items-center"
                             >
                                 <FileKey class="mr-2 h-4 w-4" />
-                                Export as PEM
+                                {{ $t('Export as PEM') }}
                             </Link>
                         </DropdownMenuItem>
 
@@ -384,7 +387,7 @@ const validityStatus = getValidityStatus();
                                 class="flex items-center"
                             >
                                 <QrCode class="mr-2 h-4 w-4" />
-                                Export as SSH
+                                {{ $t('Export as SSH') }}
                             </Link>
                         </DropdownMenuItem>
 
@@ -396,7 +399,7 @@ const validityStatus = getValidityStatus();
                             @click="handleDeactivate"
                         >
                             <XCircle class="mr-2 h-4 w-4" />
-                            Deactivate
+                            {{ $t('Deactivate') }}
                         </DropdownMenuItem>
 
                         <DropdownMenuItem
@@ -404,7 +407,7 @@ const validityStatus = getValidityStatus();
                             @click="handleActivate"
                         >
                             <CheckCircle2 class="mr-2 h-4 w-4" />
-                            Activate
+                            {{ $t('Activate') }}
                         </DropdownMenuItem>
 
                         <DropdownMenuItem
@@ -413,7 +416,7 @@ const validityStatus = getValidityStatus();
                             @click="showRevokeDialog = true"
                         >
                             <Ban class="mr-2 h-4 w-4" />
-                            Revoke Key
+                            {{ $t('Revoke Key') }}
                         </DropdownMenuItem>
 
                         <DropdownMenuSeparator />
@@ -424,7 +427,7 @@ const validityStatus = getValidityStatus();
                             @click="showDeleteDialog = true"
                         >
                             <Trash2 class="mr-2 h-4 w-4" />
-                            Delete Key
+                            {{ $t('Delete Key') }}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -437,17 +440,20 @@ const validityStatus = getValidityStatus();
                     <!-- Key information card -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>Key Information</CardTitle>
+                            <CardTitle>{{ $t('Key Information') }}</CardTitle>
                             <CardDescription>
-                                Details and metadata for this key pair
+                                {{
+                                    $t('Details and metadata for this key pair')
+                                }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-6">
                             <!-- Algorithm and size -->
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label class="text-sm text-muted-foreground"
-                                        >Algorithm</Label
+                                    <Label
+                                        class="text-sm text-muted-foreground"
+                                        >{{ $t('Algorithm') }}</Label
                                     >
                                     <div class="mt-1 flex items-center gap-2">
                                         <Badge
@@ -467,8 +473,9 @@ const validityStatus = getValidityStatus();
                                     </div>
                                 </div>
                                 <div>
-                                    <Label class="text-sm text-muted-foreground"
-                                        >Key ID</Label
+                                    <Label
+                                        class="text-sm text-muted-foreground"
+                                        >{{ $t('Key ID') }}</Label
                                     >
                                     <div class="mt-1 flex items-center gap-2">
                                         <span class="font-mono text-sm"
@@ -496,7 +503,7 @@ const validityStatus = getValidityStatus();
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                    Copy Key ID
+                                                    {{ $t('Copy Key ID') }}
                                                 </TooltipContent>
                                             </Tooltip>
                                         </TooltipProvider>
@@ -508,31 +515,31 @@ const validityStatus = getValidityStatus();
 
                             <!-- Validity period -->
                             <div>
-                                <Label class="text-sm text-muted-foreground"
-                                    >Validity Period</Label
-                                >
+                                <Label class="text-sm text-muted-foreground">{{
+                                    $t('Validity Period')
+                                }}</Label>
                                 <div class="mt-2 grid grid-cols-2 gap-4">
                                     <div>
                                         <span
                                             class="text-xs text-muted-foreground"
-                                            >Valid from</span
+                                            >{{ $t('Valid from') }}</span
                                         >
                                         <p class="text-sm">
                                             {{
                                                 keyData.valid_from ||
-                                                'Immediately'
+                                                $t('Immediately')
                                             }}
                                         </p>
                                     </div>
                                     <div>
                                         <span
                                             class="text-xs text-muted-foreground"
-                                            >Valid until</span
+                                            >{{ $t('Valid until') }}</span
                                         >
                                         <p class="text-sm">
                                             {{
                                                 keyData.valid_to ||
-                                                'Never expires'
+                                                $t('Never expires')
                                             }}
                                         </p>
                                     </div>
@@ -557,14 +564,14 @@ const validityStatus = getValidityStatus();
                                     keyData.certificate_issuer
                                 "
                             >
-                                <Label class="text-sm text-muted-foreground"
-                                    >Certificate Information</Label
-                                >
+                                <Label class="text-sm text-muted-foreground">{{
+                                    $t('Certificate Information')
+                                }}</Label>
                                 <div class="mt-2 space-y-2">
                                     <div v-if="keyData.certificate_issuer">
                                         <span
                                             class="text-xs text-muted-foreground"
-                                            >Issuer</span
+                                            >{{ $t('Issuer') }}</span
                                         >
                                         <p class="text-sm">
                                             {{ keyData.certificate_issuer }}
@@ -573,7 +580,7 @@ const validityStatus = getValidityStatus();
                                     <div v-if="keyData.certificate_data">
                                         <span
                                             class="text-xs text-muted-foreground"
-                                            >Certificate</span
+                                            >{{ $t('Certificate') }}</span
                                         >
                                         <p class="truncate font-mono text-xs">
                                             {{ keyData.certificate_data }}
@@ -590,10 +597,13 @@ const validityStatus = getValidityStatus();
                             class="flex flex-row items-center justify-between"
                         >
                             <div>
-                                <CardTitle>Public Key</CardTitle>
+                                <CardTitle>{{ $t('Public Key') }}</CardTitle>
                                 <CardDescription>
-                                    Share this key to allow others to verify
-                                    your signatures
+                                    {{
+                                        $t(
+                                            'Share this key to allow others to verify your signatures',
+                                        )
+                                    }}
                                 </CardDescription>
                             </div>
                             <div class="flex gap-2">
@@ -613,7 +623,7 @@ const validityStatus = getValidityStatus();
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            Copy public key
+                                            {{ $t('Copy public key') }}
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
@@ -636,7 +646,9 @@ const validityStatus = getValidityStatus();
                                         class="mr-2 h-4 w-4"
                                     />
                                     <EyeOff v-else class="mr-2 h-4 w-4" />
-                                    {{ showPublicKey ? 'Hide' : 'Show' }}
+                                    {{
+                                        showPublicKey ? $t('Hide') : $t('Show')
+                                    }}
                                 </Button>
                             </div>
                         </CardHeader>
@@ -654,8 +666,11 @@ const validityStatus = getValidityStatus();
                                         class="mx-auto mb-2 h-8 w-8 opacity-50"
                                     />
                                     <p class="text-sm">
-                                        Public key is hidden. Click "Show" to
-                                        view.
+                                        {{
+                                            $t(
+                                                'Public key is hidden. Click "Show" to view.',
+                                            )
+                                        }}
                                     </p>
                                 </div>
                             </div>
@@ -665,9 +680,9 @@ const validityStatus = getValidityStatus();
                     <!-- Usage statistics -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>Usage Statistics</CardTitle>
+                            <CardTitle>{{ $t('Usage Statistics') }}</CardTitle>
                             <CardDescription>
-                                How this key has been used
+                                {{ $t('How this key has been used') }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -682,7 +697,7 @@ const validityStatus = getValidityStatus();
                                         keyData.signatures_count
                                     }}</span>
                                     <p class="text-xs text-muted-foreground">
-                                        Signatures
+                                        {{ $t('Signatures') }}
                                     </p>
                                 </div>
                                 <div
@@ -692,10 +707,10 @@ const validityStatus = getValidityStatus();
                                         class="mx-auto mb-2 h-6 w-6 text-muted-foreground"
                                     />
                                     <span class="text-sm font-medium">{{
-                                        keyData.last_used || 'Never'
+                                        keyData.last_used || $t('Never')
                                     }}</span>
                                     <p class="text-xs text-muted-foreground">
-                                        Last used
+                                        {{ $t('Last used') }}
                                     </p>
                                 </div>
                                 <div
@@ -708,7 +723,7 @@ const validityStatus = getValidityStatus();
                                         keyData.created_at
                                     }}</span>
                                     <p class="text-xs text-muted-foreground">
-                                        Created
+                                        {{ $t('Created') }}
                                     </p>
                                 </div>
                             </div>
@@ -721,11 +736,11 @@ const validityStatus = getValidityStatus();
                     <!-- Status card -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>Key Status</CardTitle>
+                            <CardTitle>{{ $t('Key Status') }}</CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-4">
                             <div class="flex items-center justify-between">
-                                <span class="text-sm">Status</span>
+                                <span class="text-sm">{{ $t('Status') }}</span>
                                 <Badge :class="status.color" class="capitalize">
                                     <component
                                         :is="status.icon"
@@ -735,7 +750,9 @@ const validityStatus = getValidityStatus();
                                 </Badge>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-sm">Default key</span>
+                                <span class="text-sm">{{
+                                    $t('Default key')
+                                }}</span>
                                 <Badge
                                     :variant="
                                         keyData.is_default
@@ -747,11 +764,17 @@ const validityStatus = getValidityStatus();
                                         v-if="keyData.is_default"
                                         class="mr-1 h-3 w-3 fill-current"
                                     />
-                                    {{ keyData.is_default ? 'Yes' : 'No' }}
+                                    {{
+                                        keyData.is_default
+                                            ? $t('Yes')
+                                            : $t('No')
+                                    }}
                                 </Badge>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-sm">Signatures</span>
+                                <span class="text-sm">{{
+                                    $t('Signatures')
+                                }}</span>
                                 <span class="text-sm font-medium">{{
                                     keyData.signatures_count
                                 }}</span>
@@ -767,7 +790,7 @@ const validityStatus = getValidityStatus();
                                     disabled
                                 >
                                     <Ban class="mr-2 h-4 w-4" />
-                                    Key Revoked
+                                    {{ $t('Key Revoked') }}
                                 </Button>
                                 <Button
                                     v-else-if="!keyData.is_active"
@@ -775,7 +798,7 @@ const validityStatus = getValidityStatus();
                                     @click="handleActivate"
                                 >
                                     <CheckCircle2 class="mr-2 h-4 w-4" />
-                                    Activate Key
+                                    {{ $t('Activate Key') }}
                                 </Button>
                                 <Button
                                     v-else-if="!keyData.is_default"
@@ -783,7 +806,7 @@ const validityStatus = getValidityStatus();
                                     @click="handleSetDefault"
                                 >
                                     <Star class="mr-2 h-4 w-4" />
-                                    Set as Default
+                                    {{ $t('Set as Default') }}
                                 </Button>
 
                                 <Button
@@ -797,7 +820,7 @@ const validityStatus = getValidityStatus();
                                     @click="showRevokeDialog = true"
                                 >
                                     <Ban class="mr-2 h-4 w-4" />
-                                    Revoke Key
+                                    {{ $t('Revoke Key') }}
                                 </Button>
                             </div>
                         </CardContent>
@@ -810,17 +833,20 @@ const validityStatus = getValidityStatus();
                                 class="flex items-center gap-2 text-yellow-600 dark:text-yellow-500"
                             >
                                 <AlertTriangle class="h-5 w-5" />
-                                Security
+                                {{ $t('Security') }}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Alert>
-                                <AlertTitle>Private key security</AlertTitle>
+                                <AlertTitle>{{
+                                    $t('Private key security')
+                                }}</AlertTitle>
                                 <AlertDescription>
-                                    Never share your private key. Keep an
-                                    encrypted backup (.p12) in a safe place: it
-                                    lets you restore this key if the server is
-                                    lost.
+                                    {{
+                                        $t(
+                                            'Never share your private key. Keep an encrypted backup (.p12) in a safe place: it lets you restore this key if the server is lost.',
+                                        )
+                                    }}
                                 </AlertDescription>
                             </Alert>
                             <Button
@@ -829,7 +855,7 @@ const validityStatus = getValidityStatus();
                                 @click="showPasswordDialog = true"
                             >
                                 <Lock class="mr-2 h-4 w-4" />
-                                Export encrypted backup (.p12)
+                                {{ $t('Export encrypted backup (.p12)') }}
                             </Button>
                         </CardContent>
                     </Card>
@@ -841,20 +867,20 @@ const validityStatus = getValidityStatus();
                                 class="flex items-center gap-2 text-red-600 dark:text-red-500"
                             >
                                 <Ban class="h-5 w-5" />
-                                Revoked
+                                {{ $t('Revoked') }}
                             </CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-2">
                             <div>
-                                <span class="text-xs text-muted-foreground"
-                                    >Revoked at</span
-                                >
+                                <span class="text-xs text-muted-foreground">{{
+                                    $t('Revoked at')
+                                }}</span>
                                 <p class="text-sm">{{ keyData.revoked_at }}</p>
                             </div>
                             <div v-if="keyData.revoked_reason">
-                                <span class="text-xs text-muted-foreground"
-                                    >Reason</span
-                                >
+                                <span class="text-xs text-muted-foreground">{{
+                                    $t('Reason')
+                                }}</span>
                                 <p class="text-sm">
                                     {{ keyData.revoked_reason }}
                                 </p>
@@ -872,22 +898,28 @@ const validityStatus = getValidityStatus();
                             class="flex items-center gap-2 text-red-600 dark:text-red-500"
                         >
                             <Ban class="h-5 w-5" />
-                            Revoke Key
+                            {{ $t('Revoke Key') }}
                         </DialogTitle>
                         <DialogDescription>
-                            Are you sure you want to revoke this key? This
-                            action cannot be undone. Revoked keys cannot be used
-                            for new signatures.
+                            {{
+                                $t(
+                                    'Are you sure you want to revoke this key? This action cannot be undone. Revoked keys cannot be used for new signatures.',
+                                )
+                            }}
                         </DialogDescription>
                     </DialogHeader>
                     <form @submit.prevent="handleRevoke">
                         <div class="space-y-4 py-4">
                             <div class="space-y-2">
-                                <Label for="reason">Reason (optional)</Label>
+                                <Label for="reason">{{
+                                    $t('Reason (optional)')
+                                }}</Label>
                                 <Textarea
                                     id="reason"
                                     v-model="revokeForm.reason"
-                                    placeholder="Why are you revoking this key?"
+                                    :placeholder="
+                                        $t('Why are you revoking this key?')
+                                    "
                                     rows="{3}"
                                 />
                             </div>
@@ -898,7 +930,7 @@ const validityStatus = getValidityStatus();
                                 variant="outline"
                                 @click="showRevokeDialog = false"
                             >
-                                Cancel
+                                {{ $t('Cancel') }}
                             </Button>
                             <Button
                                 type="submit"
@@ -906,7 +938,7 @@ const validityStatus = getValidityStatus();
                                 :disabled="revokeForm.processing"
                             >
                                 <Ban class="mr-2 h-4 w-4" />
-                                Revoke Key
+                                {{ $t('Revoke Key') }}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -921,13 +953,14 @@ const validityStatus = getValidityStatus();
                             class="flex items-center gap-2 text-red-600 dark:text-red-500"
                         >
                             <Trash2 class="h-5 w-5" />
-                            Delete Key
+                            {{ $t('Delete Key') }}
                         </DialogTitle>
                         <DialogDescription>
-                            Are you sure you want to delete this key? This
-                            action cannot be undone. All signatures created with
-                            this key will remain valid but cannot be verified
-                            with this key.
+                            {{
+                                $t(
+                                    'Are you sure you want to delete this key? This action cannot be undone. All signatures created with this key will remain valid but cannot be verified with this key.',
+                                )
+                            }}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -936,7 +969,7 @@ const validityStatus = getValidityStatus();
                             variant="outline"
                             @click="showDeleteDialog = false"
                         >
-                            Cancel
+                            {{ $t('Cancel') }}
                         </Button>
                         <Button
                             type="button"
@@ -944,7 +977,7 @@ const validityStatus = getValidityStatus();
                             @click="handleDelete"
                         >
                             <Trash2 class="mr-2 h-4 w-4" />
-                            Delete Key
+                            {{ $t('Delete Key') }}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -954,20 +987,23 @@ const validityStatus = getValidityStatus();
             <Dialog v-model:open="showPasswordDialog">
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Export encrypted backup</DialogTitle>
+                        <DialogTitle>{{
+                            $t('Export encrypted backup')
+                        }}</DialogTitle>
                         <DialogDescription>
-                            The backup (.p12) contains your private key and its
-                            certificate, protected by a passphrase you choose.
-                            Without the passphrase it cannot be opened, and we
-                            cannot recover it for you.
+                            {{
+                                $t(
+                                    'The backup (.p12) contains your private key and its certificate, protected by a passphrase you choose. Without the passphrase it cannot be opened, and we cannot recover it for you.',
+                                )
+                            }}
                         </DialogDescription>
                     </DialogHeader>
                     <form @submit.prevent="handleExportBackup">
                         <div class="space-y-4 py-4">
                             <div class="space-y-2">
-                                <Label for="backup-password"
-                                    >Your account password</Label
-                                >
+                                <Label for="backup-password">{{
+                                    $t('Your account password')
+                                }}</Label>
                                 <Input
                                     id="backup-password"
                                     type="password"
@@ -979,25 +1015,25 @@ const validityStatus = getValidityStatus();
                                 />
                             </div>
                             <div class="space-y-2">
-                                <Label for="backup-passphrase"
-                                    >Backup passphrase</Label
-                                >
+                                <Label for="backup-passphrase">{{
+                                    $t('Backup passphrase')
+                                }}</Label>
                                 <Input
                                     id="backup-passphrase"
                                     type="password"
                                     autocomplete="new-password"
                                     minlength="12"
                                     v-model="backupForm.passphrase"
-                                    placeholder="At least 12 characters"
+                                    :placeholder="$t('At least 12 characters')"
                                 />
                                 <InputError
                                     :message="backup.errors.value.passphrase"
                                 />
                             </div>
                             <div class="space-y-2">
-                                <Label for="backup-passphrase-confirmation"
-                                    >Confirm passphrase</Label
-                                >
+                                <Label for="backup-passphrase-confirmation">{{
+                                    $t('Confirm passphrase')
+                                }}</Label>
                                 <Input
                                     id="backup-passphrase-confirmation"
                                     type="password"
@@ -1018,14 +1054,14 @@ const validityStatus = getValidityStatus();
                                 variant="outline"
                                 @click="showPasswordDialog = false"
                             >
-                                Cancel
+                                {{ $t('Cancel') }}
                             </Button>
                             <Button
                                 type="submit"
                                 :disabled="backup.processing.value"
                             >
                                 <Lock class="mr-2 h-4 w-4" />
-                                Download backup
+                                {{ $t('Download backup') }}
                             </Button>
                         </DialogFooter>
                     </form>

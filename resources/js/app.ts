@@ -5,7 +5,7 @@ import { createApp, h } from 'vue';
 
 import '../css/app.css';
 import { initializeTheme } from './composables/useAppearance';
-import { setLocale, t } from './lib/i18n';
+import { setLocale, t, tc } from './lib/i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -21,6 +21,7 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         const app = createApp({ render: () => h(App, props) }).use(plugin);
         app.config.globalProperties.$t = t;
+        app.config.globalProperties.$tc = tc;
 
         // Les textes de la langue sont chargés avant le premier affichage, pour ne pas
         // montrer la page en anglais puis la traduire.

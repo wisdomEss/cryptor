@@ -13,6 +13,7 @@ import {
     MoreHorizontal,
     Upload,
 } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 import Pagination, { type PaginationMeta } from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +48,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import keyRoutes from '@/routes/keys';
 import { form as keyImportForm } from '@/routes/keys/import';
@@ -77,16 +79,16 @@ const props = defineProps<{
     };
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard.url(),
     },
     {
-        title: 'My Keys',
+        title: t('My Keys'),
         href: keyRoutes.index.url(),
     },
-];
+]);
 
 const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -119,56 +121,58 @@ const getStatusBadge = (key: Key) => {
     if (key.is_revoked) {
         return {
             color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-            label: 'Revoked',
+            label: t('Revoked'),
             icon: XCircle,
         };
     }
     if (!key.is_active) {
         return {
             color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-            label: 'Inactive',
+            label: t('Inactive'),
             icon: XCircle,
         };
     }
     if (key.valid_to && new Date(key.valid_to) < new Date()) {
         return {
             color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
-            label: 'Expired',
+            label: t('Expired'),
             icon: Calendar,
         };
     }
     return {
         color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
-        label: 'Active',
+        label: t('Active'),
         icon: CheckCircle2,
     };
 };
 </script>
 
 <template>
-    <Head title="My Keys" />
+    <Head :title="$t('My Keys')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-6">
             <!-- Header -->
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight">My Keys</h1>
+                    <h1 class="text-2xl font-bold tracking-tight">
+                        {{ $t('My Keys') }}
+                    </h1>
                     <p class="text-sm text-muted-foreground">
-                        Manage your cryptographic key pairs
+                        {{ $t('Manage your cryptographic key pairs') }}
                     </p>
                 </div>
                 <div class="flex gap-2">
                     <Button variant="outline" as-child>
                         <Link :href="keyImportForm.url()">
                             <Upload class="mr-2 h-4 w-4" />
-                            Import backup
+                            {{ $t('Import backup') }}
                         </Link>
                     </Button>
                     <Button as-child>
                         <Link :href="keyRoutes.create.url()">
                             <Plus class="mr-2 h-4 w-4" />
-                            Generate New Key
+                            {{ $t('Generate New Key') }}
                         </Link>
                     </Button>
                 </div>
@@ -180,9 +184,9 @@ const getStatusBadge = (key: Key) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Total Keys</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Total Keys')
+                        }}</CardTitle>
                         <KeyRound class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -190,7 +194,11 @@ const getStatusBadge = (key: Key) => {
                             {{ props.stats.total }}
                         </div>
                         <p class="text-xs text-muted-foreground">
-                            Active: {{ props.stats.active }}
+                            {{
+                                $t('Active: :count', {
+                                    count: props.stats.active,
+                                })
+                            }}
                         </p>
                     </CardContent>
                 </Card>
@@ -199,17 +207,17 @@ const getStatusBadge = (key: Key) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Default Key</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Default Key')
+                        }}</CardTitle>
                         <Star class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div class="text-2xl font-bold">
-                            {{ props.stats.default_key_name || 'None' }}
+                            {{ props.stats.default_key_name || $t('None') }}
                         </div>
                         <p class="text-xs text-muted-foreground">
-                            Used for new signatures by default
+                            {{ $t('Used for new signatures by default') }}
                         </p>
                     </CardContent>
                 </Card>
@@ -218,9 +226,9 @@ const getStatusBadge = (key: Key) => {
                     <CardHeader
                         class="flex flex-row items-center justify-between space-y-0 pb-2"
                     >
-                        <CardTitle class="text-sm font-medium"
-                            >Expiring Soon</CardTitle
-                        >
+                        <CardTitle class="text-sm font-medium">{{
+                            $t('Expiring Soon')
+                        }}</CardTitle>
                         <Calendar class="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -228,7 +236,7 @@ const getStatusBadge = (key: Key) => {
                             {{ props.stats.expiring }}
                         </div>
                         <p class="text-xs text-muted-foreground">
-                            Keys expiring within 30 days
+                            {{ $t('Keys expiring within 30 days') }}
                         </p>
                     </CardContent>
                 </Card>
@@ -237,23 +245,27 @@ const getStatusBadge = (key: Key) => {
             <!-- Keys Table -->
             <Card>
                 <CardHeader>
-                    <CardTitle>All Keys</CardTitle>
+                    <CardTitle>{{ $t('All Keys') }}</CardTitle>
                     <CardDescription>
-                        {{ props.stats.total }} key{{
-                            props.stats.total !== 1 ? 's' : ''
+                        {{
+                            $tc(
+                                ':count key found|:count keys found',
+                                props.stats.total,
+                            )
                         }}
-                        found
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Name / Fingerprint</TableHead>
-                                <TableHead>Algorithm</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Created</TableHead>
-                                <TableHead>Valid Until</TableHead>
+                                <TableHead>{{
+                                    $t('Name / Fingerprint')
+                                }}</TableHead>
+                                <TableHead>{{ $t('Algorithm') }}</TableHead>
+                                <TableHead>{{ $t('Status') }}</TableHead>
+                                <TableHead>{{ $t('Created') }}</TableHead>
+                                <TableHead>{{ $t('Valid Until') }}</TableHead>
                                 <TableHead class="text-right"
                                     >Actions</TableHead
                                 >
@@ -268,14 +280,19 @@ const getStatusBadge = (key: Key) => {
                                         <KeyRound
                                             class="mb-2 h-8 w-8 opacity-50"
                                         />
-                                        <p>No keys found</p>
+                                        <p>{{ $t('No keys found') }}</p>
                                         <Button
                                             variant="link"
                                             as-child
                                             class="mt-2"
                                         >
-                                            <Link :href="keyRoutes.create.url()"
-                                                >Generate your first key</Link
+                                            <Link
+                                                :href="keyRoutes.create.url()"
+                                                >{{
+                                                    $t(
+                                                        'Generate your first key',
+                                                    )
+                                                }}</Link
                                             >
                                         </Button>
                                     </div>
@@ -297,7 +314,7 @@ const getStatusBadge = (key: Key) => {
                                                 <Star
                                                     class="mr-1 h-3 w-3 fill-current"
                                                 />
-                                                Default
+                                                {{ $t('Default') }}
                                             </Badge>
                                         </div>
                                         <div
@@ -327,7 +344,13 @@ const getStatusBadge = (key: Key) => {
                                                         </Button>
                                                     </TooltipTrigger>
                                                     <TooltipContent>
-                                                        <p>Copy fingerprint</p>
+                                                        <p>
+                                                            {{
+                                                                $t(
+                                                                    'Copy fingerprint',
+                                                                )
+                                                            }}
+                                                        </p>
                                                     </TooltipContent>
                                                 </Tooltip>
                                             </TooltipProvider>
@@ -376,7 +399,7 @@ const getStatusBadge = (key: Key) => {
                                         v-else
                                         class="text-sm text-muted-foreground"
                                     >
-                                        Never expires
+                                        {{ $t('Never expires') }}
                                     </span>
                                 </TableCell>
 
@@ -403,7 +426,7 @@ const getStatusBadge = (key: Key) => {
                                                     class="flex items-center"
                                                 >
                                                     <Eye class="mr-2 h-4 w-4" />
-                                                    View Details
+                                                    {{ $t('View Details') }}
                                                 </Link>
                                             </DropdownMenuItem>
                                             <DropdownMenuItem as-child>
@@ -418,7 +441,11 @@ const getStatusBadge = (key: Key) => {
                                                     <Download
                                                         class="mr-2 h-4 w-4"
                                                     />
-                                                    Download Public Key
+                                                    {{
+                                                        $t(
+                                                            'Download Public Key',
+                                                        )
+                                                    }}
                                                 </Link>
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
@@ -438,7 +465,7 @@ const getStatusBadge = (key: Key) => {
                                                     <Star
                                                         class="mr-2 h-4 w-4"
                                                     />
-                                                    Set as Default
+                                                    {{ $t('Set as Default') }}
                                                 </Link>
                                             </DropdownMenuItem>
 
