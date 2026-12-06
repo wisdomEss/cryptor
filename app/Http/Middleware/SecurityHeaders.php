@@ -40,9 +40,9 @@ class SecurityHeaders
             $directives = [
                 "default-src 'self'",
                 $this->sources('script-src', ["'self'", "'nonce-{$nonce}'"], config('cryptor.csp.script_src')),
-                "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
+                "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data:",
-                "font-src 'self' data: https://fonts.bunny.net",
+                "font-src 'self' data:",
                 $this->sources('connect-src', ["'self'"], config('cryptor.csp.connect_src')),
                 "object-src 'none'",
                 "base-uri 'self'",

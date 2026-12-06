@@ -36,6 +36,9 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString("default-src 'self'", $csp);
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
         $this->assertStringContainsString("object-src 'none'", $csp);
+        // Police hébergée avec l'application : aucun hôte tiers pour les styles et les polices.
+        $this->assertStringContainsString("font-src 'self' data:;", $csp);
+        $this->assertStringContainsString("style-src 'self' 'unsafe-inline';", $csp);
     }
 
     public function test_csp_nonce_matches_inline_scripts_in_the_page(): void
@@ -59,6 +62,7 @@ class SecurityHeadersTest extends TestCase
 
         $this->assertStringNotContainsString('"routes":', $html);
         $this->assertStringNotContainsString('Ziggy', $html);
+        $this->assertStringNotContainsString('fonts.bunny.net', $html);
     }
 
     public function test_api_responses_also_carry_security_headers(): void
