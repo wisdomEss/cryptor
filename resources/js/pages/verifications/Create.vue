@@ -486,7 +486,7 @@ const formatDate = (date: string) => {
                                 <div class="flex items-center space-x-2">
                                     <Checkbox
                                         id="include_details"
-                                        v-model:checked="form.include_details"
+                                        v-model="form.include_details"
                                     />
                                     <Label
                                         for="include_details"

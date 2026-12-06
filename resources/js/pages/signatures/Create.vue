@@ -846,9 +846,7 @@ const fileCategoryIcon = computed(() => {
                                     >
                                         <Checkbox
                                             id="include_visual"
-                                            v-model:checked="
-                                                form.include_visual
-                                            "
+                                            v-model="form.include_visual"
                                         />
                                         <Label
                                             for="include_visual"
