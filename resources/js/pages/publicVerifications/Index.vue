@@ -41,6 +41,8 @@ const verificationResult = ref<null | {
         signature_valid: boolean;
         signature_status?: string;
         document_integrity: boolean;
+        /** Faux : document plus conservé, intégrité non mesurée (≠ modifié). */
+        document_checked?: boolean;
         signer: string;
         signed_at: string;
         algorithm: string;
@@ -436,6 +438,16 @@ const getStatusBadge = (valid: boolean) => {
                             >
                             <div class="mt-1">
                                 <span
+                                    v-if="
+                                        verificationResult.details
+                                            .document_checked === false
+                                    "
+                                    class="inline-flex rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300"
+                                >
+                                    {{ $t('Not checkable') }}
+                                </span>
+                                <span
+                                    v-else
                                     class="inline-flex rounded-full px-2 py-1 text-xs font-medium"
                                     :class="
                                         getStatusBadge(

@@ -105,7 +105,7 @@ class DocumentSigner
                         ? $this->visualSignatureData($user, $key, $options)
                         : null,
                     'is_valid' => true,
-                    'validation_status' => 'pending',
+                    'validation_status' => 'valid', // valide dès sa création
                     'signed_at' => now(),
                     'signing_ip' => $client->ip,
                     'signing_device_info' => $client->userAgent,

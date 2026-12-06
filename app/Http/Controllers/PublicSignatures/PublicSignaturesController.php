@@ -110,50 +110,14 @@ class PublicSignaturesController extends Controller
             }
 
             // La signature est réellement recontrôlée (empreinte du document + signature
-            // cryptographique) : `is_valid` est un drapeau posé à la main par le signataire,
-            // il ne peut pas servir de réponse à un tiers.
-            $recheck = $this->verifier->recheck($signature);
-
-            $details = [
-                'signature_valid' => $recheck['signature_valid'],
-                'signature_status' => $recheck['status'],
-                'document_integrity' => $recheck['document_integrity'],
-                // Recalculé à chaque appel : une clé révoquée depuis apparaît comme telle.
-                'certificate_trust' => $this->verifier->certificateTrust($signature->keyPair?->certificate_data),
-                'timestamp' => $this->verifier->timestampStatus($signature),
-                'signer' => $signature->signer->name ?? __('Unknown'),
-                'signed_at' => $signature->signed_at?->toIso8601String(),
-                'algorithm' => $signature->algorithm_used,
-                'fingerprint' => KeyFingerprint::short($signature->keyPair->public_key ?? ''),
-                'file_name' => $signature->file->original_file_name ?? __('Unknown document'),
-                'verification_date' => $verification->verified_at?->toIso8601String(),
-            ];
-
-            if (! $recheck['recomputed']) {
-                $details['warning'] = __('The document is no longer stored: its integrity could not be recomputed.');
-            }
-
-            if ($signature->keyPair && $signature->keyPair->certificate_data) {
-                $details['certificate_info'] = [
-                    'issuer' => $signature->keyPair->certificate_issuer ?? __('Unknown'),
-                    'valid_from' => $signature->keyPair->valid_from?->toIso8601String(),
-                    'valid_to' => $signature->keyPair->valid_to?->toIso8601String(),
-                ];
-            }
+            // cryptographique) : `is_valid` est un drapeau enregistré, il ne peut pas servir de
+            // réponse à un tiers.
+            $report = $this->verifier->recheckReport($signature);
+            $report['details']['verification_date'] = $verification->verified_at?->toIso8601String();
 
             // Le rejeu d'un token ne modifie pas l'enregistrement d'origine (IP et navigateur du vérificateur initial).
 
-            $success = $recheck['signature_valid'] && $recheck['document_integrity'];
-
-            return response()->json([
-                'success' => $success,
-                'message' => $this->verifier->message(
-                    $success,
-                    $recheck['document_integrity'],
-                    $recheck['signature_valid'],
-                    $recheck['status'],
-                ),
-                'details' => $details,
+            return response()->json($report + [
                 'verification_id' => $verification->id,
                 'token' => $request->token,
             ]);

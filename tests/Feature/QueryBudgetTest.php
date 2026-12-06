@@ -37,7 +37,8 @@ class QueryBudgetTest extends TestCase
 
         $queries = $this->countQueries(fn () => $this->actingAs($user)->get(route('dashboard'))->assertOk());
 
-        $this->assertLessThanOrEqual(11, $queries, "Le tableau de bord fait {$queries} requêtes.");
+        // 12 : l'activité récente charge aussi les clés (statut « clé révoquée »), en une requête.
+        $this->assertLessThanOrEqual(12, $queries, "Le tableau de bord fait {$queries} requêtes.");
     }
 
     private function queriesForSignatureIndex(User $user, int $signatures): int

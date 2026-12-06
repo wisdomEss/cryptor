@@ -39,7 +39,7 @@ defineProps<{
             class="space-y-6 text-center"
             v-slot="{ processing }"
         >
-            <Button :disabled="processing" variant="secondary">
+            <Button type="submit" :disabled="processing" variant="secondary">
                 <Spinner v-if="processing" />
                 {{ $t('Resend verification email') }}
             </Button>

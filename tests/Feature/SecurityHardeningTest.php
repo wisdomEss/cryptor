@@ -65,7 +65,7 @@ class SecurityHardeningTest extends TestCase
 
     // -------------------------------------------- révocation d'une signature
 
-    public function test_revoked_signature_cannot_be_validated_again(): void
+    public function test_revoked_signature_cannot_be_revived(): void
     {
         [$user, $signature] = $this->signDocument();
 
@@ -73,8 +73,12 @@ class SecurityHardeningTest extends TestCase
             ->post(route('signatures.revoke', $signature->id), ['revocation_reason' => 'clé compromise'])
             ->assertRedirect();
 
+        // Plus aucune route ne peut remettre une signature révoquée à « valide ».
         $this->actingAs($user)
-            ->patch(route('signatures.validate', $signature->id))
+            ->patch('/signatures/'.$signature->id.'/validate')
+            ->assertNotFound();
+        $this->actingAs($user)
+            ->post(route('signatures.revoke', $signature->id), ['revocation_reason' => 'encore'])
             ->assertSessionHasErrors('error');
 
         $signature->refresh();
@@ -164,6 +168,37 @@ class SecurityHardeningTest extends TestCase
             ['id', 'name', 'email'],
             array_keys($response->viewData('page')['props']['verification']['signature']['signer'])
         );
+    }
+
+    public function test_verify_button_rechecks_the_stored_signature(): void
+    {
+        // Le bouton « Vérifier » d'une signature ouvrait une page vide (signature_id ignoré).
+        [$user, $signature] = $this->signDocument();
+        $journal = SignatureVerification::count();
+        $url = route('verifications.create', ['signature_id' => $signature->id]);
+
+        $check = $this->actingAs($user)->get($url)->assertOk()->viewData('page')['props']['signatureCheck'];
+        $this->assertTrue($check['success']);
+        $this->assertTrue($check['details']['document_integrity']);
+        $this->assertSame('contrat.txt', $check['details']['file_name']);
+
+        // Document altéré sur le disque : le recontrôle le voit.
+        Storage::disk('local')->put($signature->file->getRawOriginal('file_path'), 'contenu modifié');
+        $check = $this->actingAs($user)->get($url)->viewData('page')['props']['signatureCheck'];
+        $this->assertFalse($check['success']);
+        $this->assertFalse($check['details']['document_integrity']);
+
+        // Document plus conservé : « non vérifiable », jamais « document modifié ».
+        Storage::disk('local')->delete($signature->file->getRawOriginal('file_path'));
+        $check = $this->actingAs($user)->get($url)->viewData('page')['props']['signatureCheck'];
+        $this->assertFalse($check['details']['document_checked']);
+        $this->assertStringContainsString('no longer stores the document', $check['message']);
+
+        // Simple lecture : rien au journal. La signature d'un autre : 404.
+        $this->assertSame($journal, SignatureVerification::count());
+        $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
+        $this->actingAs($user)->get(route('verifications.create'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('signatureCheck', null));
     }
 
     /** @return array{0: User, 1: Signature} */

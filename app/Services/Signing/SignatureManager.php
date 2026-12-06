@@ -11,46 +11,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Cycle de vie d'une signature existante : validation, révocation, suppression.
+ * Cycle de vie d'une signature existante : révocation, suppression. Il n'y a pas d'étape de
+ * validation : une signature est valide dès sa création.
  * L'accès (le signataire seul) est contrôlé par la SignaturePolicy, côté contrôleur.
  */
 class SignatureManager
 {
-    public function validate(Signature $signature, User $by, ?string $notes, ClientContext $client): void
-    {
-        // Sans ce contrôle, un PATCH sur signatures.validate remettait `is_valid` à vrai
-        // sur une signature révoquée : la révocation était annulable par son auteur.
-        if ($signature->revoked_at !== null || $signature->validation_status === 'revoked') {
-            throw new UserFacingException('A revoked signature cannot be validated again.');
-        }
-
-        // Valider = confirmer que la signature tient : impossible si sa clé est révoquée ou
-        // si elle a expiré (elle était marquée « valide » dans la liste malgré tout).
-        if ($signature->keyPair?->is_revoked) {
-            throw new UserFacingException('The key that made this signature has been revoked: it cannot be validated.');
-        }
-
-        if ($signature->file?->is_expired) {
-            throw new UserFacingException('This signature has expired: it cannot be validated.');
-        }
-
-        DB::transaction(function () use ($signature, $by, $notes, $client) {
-            $signature->update([
-                'validation_status' => 'valid',
-                'is_valid' => true,
-                'validated_at' => now(),
-                'validation_message' => $notes ?? __('Signature validated successfully.'),
-            ]);
-
-            $this->journal($signature, $by, $client, true, [
-                'action' => 'validation',
-                'notes' => $notes,
-                'validated_by' => $by->name,
-                'validated_at' => now()->toIso8601String(),
-            ]);
-        });
-    }
-
     public function revoke(Signature $signature, User $by, string $reason, ClientContext $client): void
     {
         // La date et le motif d'une révocation ne se réécrivent pas après coup.

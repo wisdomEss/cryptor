@@ -17,7 +17,7 @@ import {
     Calendar,
     Fingerprint,
 } from 'lucide-vue-next';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -56,8 +56,28 @@ interface Signature {
     signed_at: string;
 }
 
-defineProps<{
+/** Recontrôle d'une signature enregistrée (`?signature_id=`), calculé par le serveur. */
+interface SignatureCheck {
+    success: boolean;
+    message: string;
+    details: {
+        signature_valid: boolean;
+        signature_status?: string;
+        document_integrity: boolean;
+        /** Faux : document plus conservé, intégrité non mesurée (≠ modifié). */
+        document_checked?: boolean;
+        signer: string;
+        signed_at: string;
+        algorithm: string;
+        fingerprint: string;
+        file_name?: string;
+        warning?: string;
+    };
+}
+
+const props = defineProps<{
     recentSignatures?: Signature[];
+    signatureCheck?: SignatureCheck | null;
 }>();
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -93,16 +113,32 @@ const verificationResult = ref<null | {
         signature_valid: boolean;
         signature_status?: string;
         document_integrity: boolean;
+        /** Faux : document plus conservé, intégrité non mesurée (≠ modifié). */
+        document_checked?: boolean;
         signer: string;
         signed_at: string;
         algorithm: string;
         fingerprint: string;
         certificate_info?: any;
         signatures_found?: number;
+        file_name?: string;
+        warning?: string;
     };
     verification_id?: number;
     token?: string;
 }>(null);
+
+// Arrivée par le bouton « Vérifier » d'une signature : le résultat s'affiche directement.
+watch(
+    () => props.signatureCheck,
+    (check) => {
+        if (check) {
+            verificationResult.value = { ...check };
+            showResultDialog.value = true;
+        }
+    },
+    { immediate: true },
+);
 
 const isVerifying = ref(false);
 const verificationProgress = ref(0);
@@ -712,6 +748,16 @@ const formatDate = (date: string) => {
                                     {{ $t('Document Integrity') }}
                                 </div>
                                 <Badge
+                                    v-if="
+                                        verificationResult.details
+                                            .document_checked === false
+                                    "
+                                    class="bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300"
+                                >
+                                    {{ $t('Not checkable') }}
+                                </Badge>
+                                <Badge
+                                    v-else
                                     :class="
                                         verificationResult.details
                                             .document_integrity
@@ -801,6 +847,23 @@ const formatDate = (date: string) => {
                                 </Button>
                             </div>
                         </div>
+
+                        <p
+                            v-if="verificationResult.details.file_name"
+                            class="mt-4 text-sm text-muted-foreground"
+                        >
+                            {{ $t('Document') }}:
+                            <span class="font-medium text-foreground">{{
+                                verificationResult.details.file_name
+                            }}</span>
+                        </p>
+
+                        <p
+                            v-if="verificationResult.details.warning"
+                            class="mt-4 rounded-lg bg-yellow-100 p-3 text-sm text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300"
+                        >
+                            {{ verificationResult.details.warning }}
+                        </p>
 
                         <p
                             v-if="

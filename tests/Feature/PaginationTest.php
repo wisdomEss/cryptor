@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\FileSigned;
 use App\Models\KeyPair;
 use App\Models\Signature;
 use App\Models\SignatureVerification;
@@ -38,29 +39,32 @@ class PaginationTest extends TestCase
     public function test_signature_list_is_paginated_with_server_side_counts(): void
     {
         $user = User::factory()->create();
-        Signature::factory()->count(18)->for($user, 'signer')->create(['validation_status' => 'pending']);
-        Signature::factory()->count(2)->for($user, 'signer')->create(['validation_status' => 'valid']);
+        Signature::factory()->count(15)->for($user, 'signer')->create();
+        Signature::factory()->count(2)->for($user, 'signer')->create(['revoked_at' => now(), 'validation_status' => 'revoked']);
+        Signature::factory()->for($user, 'signer')
+            ->for(KeyPair::factory()->for($user)->create(['is_revoked' => true, 'revoked_at' => now()]), 'keyPair')->create();
+        Signature::factory()->count(2)->for($user, 'signer')
+            ->for(FileSigned::factory()->create(['expires_at' => now()->subDay()]), 'file')->create();
 
         $props = $this->actingAs($user)->get(route('signatures.index'))->assertOk()
             ->viewData('page')['props'];
 
         $this->assertCount(15, $props['signatures']);
         $this->assertSame(20, $props['pagination']['total']);
-        $this->assertSame(20, $props['stats']['total']);
-        $this->assertSame(18, $props['stats']['pending']);
-        $this->assertSame(2, $props['stats']['valid']);
+        $this->assertSame(['total' => 20, 'valid' => 15, 'revoked' => 3, 'expired' => 2], $props['stats']);
+        $this->assertContains('key_revoked', array_column($props['signatures'], 'status'));
     }
 
     public function test_filtered_signature_lists_keep_their_own_counts(): void
     {
         $user = User::factory()->create();
-        Signature::factory()->count(3)->for($user, 'signer')->create(['validation_status' => 'pending']);
-        Signature::factory()->count(4)->for($user, 'signer')->create(['validation_status' => 'valid']);
+        Signature::factory()->count(3)->for($user, 'signer')->create(['revoked_at' => now(), 'validation_status' => 'revoked']);
+        Signature::factory()->count(4)->for($user, 'signer')->create();
 
-        $props = $this->actingAs($user)->get(route('signatures.pending'))->assertOk()
+        $props = $this->actingAs($user)->get(route('signatures.revoked'))->assertOk()
             ->viewData('page')['props'];
 
-        $this->assertSame('pending', $props['type']);
+        $this->assertSame('revoked', $props['type']);
         $this->assertSame(3, $props['stats']['total']);
         $this->assertCount(3, $props['signatures']);
     }

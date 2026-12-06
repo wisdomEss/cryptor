@@ -23,7 +23,7 @@ class VerificationDetailResource extends JsonResource
     {
         // Le détail est aussi visible par l'auteur de la vérification, qui peut être une autre
         // personne que le signataire : l'adresse IP et le navigateur du signataire, le motif de
-        // révocation et ses notes de validation ne regardent que lui (et le déposant).
+        // révocation et le nonce ne regardent que lui (et le déposant).
         $signature = $this->signature;
         $private = $signature !== null && in_array($request->user()?->id, [
             $signature->signer_id,
@@ -66,15 +66,11 @@ class VerificationDetailResource extends JsonResource
                 'signing_location' => $this->signature->signing_location,
                 'contact_info' => $this->signature->contact_info,
                 'visual_signature_data' => $this->signature->visual_signature_data,
-                'is_valid' => (bool) $this->signature->is_valid,
-                'validation_status' => $this->signature->validation_status,
-                'validation_message' => $own($this->signature->validation_message),
                 'nonce_value' => $own($this->signature->nonce_value),
                 'timestamp_token' => $this->signature->timestamp_token,
                 'signing_ip' => $own($this->signature->signing_ip),
                 'signing_device_info' => $own($this->signature->signing_device_info),
                 'signed_at' => $this->signature->signed_at?->toIso8601String(),
-                'validated_at' => $this->signature->validated_at?->toIso8601String(),
                 'revoked_at' => $this->signature->revoked_at?->toIso8601String(),
                 'revocation_reason' => $own($this->signature->revocation_reason),
                 'created_at' => $this->signature->created_at?->toIso8601String(),

@@ -111,6 +111,7 @@ const user = page.props.auth.user;
 
                     <div class="flex items-center gap-4">
                         <Button
+                            type="submit"
                             :disabled="processing"
                             data-test="update-profile-button"
                             >{{ $t('Save') }}</Button

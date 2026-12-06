@@ -5,7 +5,6 @@ import {
     Plus,
     Shield,
     CheckCircle2,
-    XCircle,
     Clock,
     FileText,
     Eye,
@@ -51,8 +50,8 @@ interface Signature {
     signature_format: string;
     algorithm_used: string;
     signing_reason?: string;
-    validation_status: 'pending' | 'valid' | 'invalid' | 'revoked';
-    validation_message?: string;
+    /** Statut calculé par le serveur (pas d'étape de validation manuelle). */
+    status: 'valid' | 'revoked' | 'key_revoked' | 'expired';
     signed_at: string;
     revoked_at?: string;
     verification_count: number;
@@ -75,10 +74,10 @@ interface Signature {
 
 const props = defineProps<{
     signatures: Signature[];
-    type?: 'all' | 'pending' | 'revoked' | 'expired';
+    type?: 'all' | 'revoked' | 'expired';
     pagination?: PaginationMeta | null;
     /** Compteurs calculés en base sur la liste entière, pas sur la page affichée. */
-    stats: { total: number; valid: number; pending: number };
+    stats: { total: number; valid: number; revoked: number; expired: number };
 }>();
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -87,37 +86,25 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const getStatusBadge = (signature: Signature) => {
-    if (signature.revoked_at) {
-        return {
-            color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-            label: t('Revoked'),
-            icon: Archive,
-        };
-    }
-    switch (signature.validation_status) {
-        case 'invalid':
+    switch (signature.status) {
+        case 'revoked':
+        case 'key_revoked':
             return {
                 color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-                label: t('Invalid'),
-                icon: XCircle,
+                label: t('Revoked'),
+                icon: Archive,
             };
-        case 'pending':
+        case 'expired':
             return {
                 color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
-                label: t('Pending'),
+                label: t('Expired'),
                 icon: Clock,
             };
-        case 'valid':
+        default:
             return {
                 color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
                 label: t('Valid'),
                 icon: CheckCircle2,
-            };
-        default:
-            return {
-                color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-                label: t('Unknown'),
-                icon: AlertCircle,
             };
     }
 };
@@ -149,8 +136,6 @@ const getFormatBadge = (format: string) => {
 
 const getTypeLabel = () => {
     switch (props.type) {
-        case 'pending':
-            return t('Pending Signatures');
         case 'revoked':
             return t('Revoked Signatures');
         case 'expired':
@@ -186,7 +171,7 @@ const getTypeLabel = () => {
 
             <!-- Tabs -->
             <Tabs :default-value="type || 'all'" class="w-full">
-                <TabsList class="grid w-full grid-cols-4">
+                <TabsList class="grid w-full grid-cols-3">
                     <TabsTrigger value="all" as-child>
                         <Link
                             :href="signatureRoutes.index.url()"
@@ -194,15 +179,6 @@ const getTypeLabel = () => {
                         >
                             <FileSignature class="h-4 w-4" />
                             {{ $t('All') }}
-                        </Link>
-                    </TabsTrigger>
-                    <TabsTrigger value="pending" as-child>
-                        <Link
-                            :href="signatureRoutes.pending.url()"
-                            class="flex items-center gap-2"
-                        >
-                            <Clock class="h-4 w-4" />
-                            {{ $t('Pending') }}
                         </Link>
                     </TabsTrigger>
                     <TabsTrigger value="revoked" as-child>
@@ -239,10 +215,14 @@ const getTypeLabel = () => {
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
                         {{
-                            $t(':valid valid, :pending pending', {
-                                valid: props.stats.valid,
-                                pending: props.stats.pending,
-                            })
+                            $t(
+                                ':valid valid, :revoked revoked, :expired expired',
+                                {
+                                    valid: props.stats.valid,
+                                    revoked: props.stats.revoked,
+                                    expired: props.stats.expired,
+                                },
+                            )
                         }}
                     </p>
                 </CardContent>

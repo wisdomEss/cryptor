@@ -23,7 +23,7 @@ class SignatureFactory extends Factory
             'signature_format' => 'cms',
             'algorithm_used' => 'rsa',
             'is_valid' => true,
-            'validation_status' => 'pending',
+            'validation_status' => 'valid',
             'signed_at' => now(),
             'nonce_value' => bin2hex(random_bytes(16)),
         ];

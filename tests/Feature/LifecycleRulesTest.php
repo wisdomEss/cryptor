@@ -414,21 +414,20 @@ class LifecycleRulesTest extends TestCase
         $this->assertArrayHasKey($serial, app(CertificateAuthority::class)->revokedSerials());
     }
 
-    public function test_an_expired_signature_or_one_from_a_revoked_key_cannot_be_validated(): void
+    public function test_a_signature_is_valid_from_creation_and_its_status_follows_its_key(): void
     {
         $this->newKey('par défaut');
         $key = $this->newKey('révoquée');
         $signature = $this->sign($key, 'contrat O');
-        $this->actingAs($this->user)->post(route('keys.revoke', $key), ['reason' => 'perdue']);
 
-        $this->actingAs($this->user)->patch(route('signatures.validate', $signature))
-            ->assertSessionHasErrors(['error' => 'The key that made this signature has been revoked: it cannot be validated.']);
+        $this->assertSame('valid', $signature->fresh()->status());
+
+        $this->actingAs($this->user)->post(route('keys.revoke', $key), ['reason' => 'perdue']);
+        $this->assertSame('key_revoked', $signature->fresh()->status());
 
         $expired = $this->sign($this->newKey('autre'), 'contrat P');
         $expired->file->forceFill(['expires_at' => now()->subDay()])->save();
-
-        $this->actingAs($this->user)->patch(route('signatures.validate', $expired))
-            ->assertSessionHasErrors(['error' => 'This signature has expired: it cannot be validated.']);
+        $this->assertSame('expired', $expired->fresh()->status());
     }
 
     public function test_the_first_key_becomes_the_default_key(): void

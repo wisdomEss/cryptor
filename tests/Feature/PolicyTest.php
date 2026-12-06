@@ -69,7 +69,6 @@ class PolicyTest extends TestCase
 
         $this->get(route('signatures.show', $signature->id))->assertNotFound();
         $this->post(route('signatures.revoke', $signature->id), ['revocation_reason' => 'x'])->assertNotFound();
-        $this->patch(route('signatures.validate', $signature->id))->assertNotFound();
         $this->delete(route('signatures.destroy', $signature->id))->assertNotFound();
 
         $this->assertDatabaseHas('signatures', ['id' => $signature->id]);

@@ -66,7 +66,7 @@ class SigningServicesTest extends TestCase
         $this->assertSame(1, $file->signatures_count);
         $this->assertEqualsWithDelta(30, now()->diffInDays($file->expires_at), 1);
         $this->assertSame(['Accord', 'Paris', 'a@b.c'], [$signature->signing_reason, $signature->signing_location, $signature->contact_info]);
-        $this->assertSame('pending', $signature->validation_status);
+        $this->assertSame('valid', $signature->validation_status); // valide dès sa création
 
         Storage::disk('local')->assertExists($file->getRawOriginal('file_path'));
         Storage::disk('local')->assertExists($signature->signature_file_path);
@@ -197,15 +197,11 @@ class SigningServicesTest extends TestCase
         return app(SignatureManager::class);
     }
 
-    public function test_validating_and_revoking_are_journaled_with_the_acting_user(): void
+    public function test_revoking_is_journaled_with_the_acting_user(): void
     {
         $user = User::factory()->create();
         $signature = $this->sign($user, KeyPair::factory()->for($user)->create());
         $client = new ClientContext('10.0.0.2', 'Agent2');
-
-        $this->manager()->validate($signature, $user, 'RAS', $client);
-        $this->assertSame('valid', $signature->fresh()->validation_status);
-        $this->assertSame('RAS', $signature->fresh()->validation_message);
 
         $this->manager()->revoke($signature->fresh(), $user, 'Erreur de contenu', $client);
         $fresh = $signature->fresh();
@@ -214,12 +210,12 @@ class SigningServicesTest extends TestCase
         $this->assertSame('Erreur de contenu', $fresh->revocation_reason);
         $this->assertNotNull($fresh->revoked_at);
 
-        $manual = SignatureVerification::where('verification_type', 'manual')->orderBy('id')->get();
-        $this->assertCount(2, $manual);
-        $this->assertSame([true, false], $manual->pluck('result')->all());
-        $this->assertSame('validation', $manual[0]->verification_details['action']);
-        $this->assertSame($user->name, $manual[1]->verification_details['revoked_by']);
-        $this->assertSame([$user->id, $user->id], $manual->pluck('verifier_id')->all());
+        $manual = SignatureVerification::where('verification_type', 'manual')->get();
+        $this->assertCount(1, $manual);
+        $this->assertFalse((bool) $manual[0]->result);
+        $this->assertSame('revocation', $manual[0]->verification_details['action']);
+        $this->assertSame($user->name, $manual[0]->verification_details['revoked_by']);
+        $this->assertSame($user->id, $manual[0]->verifier_id);
         $this->assertSame('10.0.0.2', $manual[0]->verifier_ip);
         $this->assertNotEmpty($manual[0]->verification_token);
     }

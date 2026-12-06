@@ -39,17 +39,7 @@ class DashboardController extends Controller
             ->select(['id', 'key_name', 'public_key'])
             ->first();
 
-        $signatureStats = Signature::where('signer_id', $userId)
-            ->selectRaw('count(*) as total')
-            ->selectRaw("sum(case when is_valid = 1 and validation_status = 'valid' then 1 else 0 end) as valid")
-            ->selectRaw("sum(case when validation_status = 'pending' then 1 else 0 end) as pending")
-            ->selectRaw('sum(case when revoked_at is not null then 1 else 0 end) as revoked')
-            ->first();
-
-        $totalSignatures = (int) $signatureStats->total;
-        $validSignatures = (int) $signatureStats->valid;
-        $pendingSignatures = (int) $signatureStats->pending;
-        $revokedSignatures = (int) $signatureStats->revoked;
+        $signatureStats = Signature::statusCounts(Signature::where('signer_id', $userId));
 
         // Statistiques des fichiers signés
         $totalFiles = FileSigned::where('uploader_id', $userId)->count();
@@ -73,9 +63,9 @@ class DashboardController extends Controller
         $publicVerifications = (int) $verificationStats->public_count;
 
         // Activité récente (dernières signatures)
-        $recentActivity = Signature::with(['file:id,original_file_name'])
+        $recentActivity = Signature::with(['file:id,original_file_name,expires_at', 'keyPair:id,is_revoked'])
             ->where('signer_id', $userId)
-            ->select(['id', 'file_id', 'validation_status', 'signed_at', 'is_valid'])
+            ->select(['id', 'file_id', 'key_pair_id', 'validation_status', 'revoked_at', 'signed_at'])
             ->latest('signed_at')
             ->limit(5)
             ->get()
@@ -83,9 +73,8 @@ class DashboardController extends Controller
                 return [
                     'id' => $sig->id,
                     'file_name' => $sig->file?->original_file_name,
-                    'status' => $sig->validation_status,
+                    'status' => $sig->status(),
                     'signed_at' => $sig->signed_at?->diffForHumans(),
-                    'is_valid' => $sig->is_valid,
                 ];
             });
 
@@ -128,10 +117,10 @@ class DashboardController extends Controller
                 ] : null,
                 'expiringKeys' => $expiringKeys,
 
-                'totalSignatures' => $totalSignatures,
-                'validSignatures' => $validSignatures,
-                'pendingSignatures' => $pendingSignatures,
-                'revokedSignatures' => $revokedSignatures,
+                'totalSignatures' => $signatureStats['total'],
+                'validSignatures' => $signatureStats['valid'],
+                'revokedSignatures' => $signatureStats['revoked'],
+                'expiredSignatures' => $signatureStats['expired'],
 
                 'totalFiles' => $totalFiles,
                 'totalVerifications' => $totalVerifications,

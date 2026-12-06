@@ -7,6 +7,7 @@ use App\Models\Signature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -45,35 +46,30 @@ class SignatureTest extends TestCase
         $verifyResponse->assertOk();
     }
 
-    public function test_pending_signatures_route_is_not_captured_by_show_route()
+    public function test_revoked_signatures_route_is_not_captured_by_show_route()
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get(route('signatures.pending'));
+        $response = $this->actingAs($user)->get(route('signatures.revoked'));
 
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page->component('signatures/Index'));
     }
 
-    public function test_validate_route_reuses_update_logic()
+    public function test_there_is_no_manual_validation_step()
     {
+        // Une signature est valide dès sa création : plus de liste « en attente » ni de route
+        // de validation.
+        foreach (['signatures.pending', 'signatures.validate', 'signatures.edit', 'signatures.update'] as $name) {
+            $this->assertFalse(Route::has($name), $name);
+        }
+
         $user = User::factory()->create();
-        $key = KeyPair::factory()->for($user)->create();
-        $signature = Signature::factory()->for($user, 'signer')->create([
-            'key_pair_id' => $key->id,
-            'validation_status' => 'pending',
-        ]);
+        $signature = Signature::factory()->for($user, 'signer')->create();
 
-        $response = $this->actingAs($user)->patch(route('signatures.validate', $signature->id), [
-            'validation_notes' => 'Looks good',
-        ]);
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('signatures', [
-            'id' => $signature->id,
-            'validation_status' => 'valid',
-            'is_valid' => true,
-        ]);
+        $this->actingAs($user)->patch('/signatures/'.$signature->id.'/validate')->assertNotFound();
+        $this->actingAs($user)->get(route('signatures.show', $signature->id))
+            ->assertInertia(fn ($page) => $page->where('signature.status', 'valid'));
     }
 
     public function test_user_can_delete_a_signature()

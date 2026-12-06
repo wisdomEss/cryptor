@@ -489,6 +489,7 @@ const fileCategoryIcon = computed(() => {
                                             </div>
                                         </div>
                                         <Button
+                                            type="button"
                                             variant="ghost"
                                             size="icon"
                                             @click="removeFile"
@@ -693,6 +694,7 @@ const fileCategoryIcon = computed(() => {
                                                 </p>
                                             </div>
                                             <Button
+                                                type="button"
                                                 variant="outline"
                                                 size="sm"
                                                 @click="
@@ -786,6 +788,7 @@ const fileCategoryIcon = computed(() => {
                                     <HoverCard v-if="form.signature_format">
                                         <HoverCardTrigger as-child>
                                             <Button
+                                                type="button"
                                                 variant="link"
                                                 size="sm"
                                                 class="gap-1"
@@ -880,7 +883,7 @@ const fileCategoryIcon = computed(() => {
                                         </Label>
                                         <TooltipProvider>
                                             <Tooltip>
-                                                <TooltipTrigger>
+                                                <TooltipTrigger type="button">
                                                     <Info
                                                         class="h-4 w-4 text-muted-foreground"
                                                     />

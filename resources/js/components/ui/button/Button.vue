@@ -15,6 +15,8 @@ interface Props extends PrimitiveProps {
 const props = withDefaults(defineProps<Props>(), {
   as: "button",
 })
+// Par défaut un bouton n'envoie pas le formulaire qui le contient : `type="button"`.
+// Un `type="submit"` passé par le parent l'emporte (les attributs transmis priment).
 </script>
 
 <template>
@@ -22,6 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
     data-slot="button"
     :as="as"
     :as-child="asChild"
+    :type="as === 'button' && !asChild ? 'button' : undefined"
     :class="cn(buttonVariants({ variant, size }), props.class)"
   >
     <slot />

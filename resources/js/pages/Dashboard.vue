@@ -7,7 +7,6 @@ import {
     Shield,
     FileText,
     CheckCircle2,
-    XCircle,
     Clock,
     AlertCircle,
     Activity,
@@ -50,8 +49,8 @@ interface DashboardStats {
     expiringKeys: number;
     totalSignatures: number;
     validSignatures: number;
-    pendingSignatures: number;
     revokedSignatures: number;
+    expiredSignatures: number;
     totalFiles: number;
     totalVerifications: number;
     successfulVerifications: number;
@@ -62,9 +61,8 @@ interface DashboardStats {
 interface RecentActivity {
     id: number;
     file_name: string;
-    status: 'pending' | 'valid' | 'invalid' | 'revoked';
+    status: 'valid' | 'revoked' | 'key_revoked' | 'expired';
     signed_at: string;
-    is_valid: boolean;
 }
 
 interface ChartData {
@@ -115,19 +113,14 @@ const getStatusBadge = (status: string) => {
                 icon: CheckCircle2,
                 label: t('Valid'),
             };
-        case 'pending':
+        case 'expired':
             return {
                 color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
                 icon: Clock,
-                label: t('Pending'),
-            };
-        case 'invalid':
-            return {
-                color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-                icon: XCircle,
-                label: t('Invalid'),
+                label: t('Expired'),
             };
         case 'revoked':
+        case 'key_revoked':
             return {
                 color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
                 icon: Archive,
@@ -235,17 +228,18 @@ const chartColors = [
                         <div class="mt-1 flex items-center gap-2">
                             <Badge
                                 class="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300"
-                                >+{{
+                                >{{
                                     $t(':count valid', {
                                         count: stats.validSignatures,
                                     })
                                 }}</Badge
                             >
                             <Badge
+                                v-if="stats.expiredSignatures > 0"
                                 class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300"
                                 >{{
-                                    $t(':count pending', {
-                                        count: stats.pendingSignatures,
+                                    $t(':count expired', {
+                                        count: stats.expiredSignatures,
                                     })
                                 }}</Badge
                             >
@@ -528,12 +522,12 @@ const chartColors = [
                                                     activity.status === 'valid',
                                                 'text-yellow-600':
                                                     activity.status ===
-                                                    'pending',
+                                                    'expired',
                                                 'text-red-600':
                                                     activity.status ===
-                                                        'invalid' ||
+                                                        'revoked' ||
                                                     activity.status ===
-                                                        'revoked',
+                                                        'key_revoked',
                                             }"
                                         />
                                     </div>
@@ -706,7 +700,7 @@ const chartColors = [
 
             <!-- Alertes et notifications -->
             <div
-                v-if="stats.expiringKeys > 0 || stats.pendingSignatures > 0"
+                v-if="stats.expiringKeys > 0"
                 class="grid gap-4 md:grid-cols-2"
             >
                 <!-- Alertes pour clés expirantes -->
@@ -730,32 +724,6 @@ const chartColors = [
                         >
                             <Link :href="keyRoutes.index.url()">{{
                                 $t('Review now →')
-                            }}</Link>
-                        </Button>
-                    </AlertDescription>
-                </Alert>
-
-                <!-- Alertes pour signatures en attente -->
-                <Alert
-                    v-if="stats.pendingSignatures > 0"
-                    class="border-blue-500/50 bg-blue-50 dark:bg-blue-950/20"
-                >
-                    <Clock class="h-4 w-4 text-blue-600" />
-                    <AlertTitle>{{ $t('Pending Signatures') }}</AlertTitle>
-                    <AlertDescription>
-                        {{
-                            $tc(
-                                'You have :count signature waiting for validation.|You have :count signatures waiting for validation.',
-                                stats.pendingSignatures,
-                            )
-                        }}
-                        <Button
-                            variant="link"
-                            class="h-auto p-0 font-normal"
-                            as-child
-                        >
-                            <Link :href="signatureRoutes.pending.url()">{{
-                                $t('View pending →')
                             }}</Link>
                         </Button>
                     </AlertDescription>

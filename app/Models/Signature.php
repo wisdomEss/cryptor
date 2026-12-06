@@ -80,13 +80,22 @@ class Signature extends Model
         return $this->verifications()->count();
     }
 
-    // Scopes
-    public function scopeValid($query)
+    /**
+     * État affiché : `revoked` (par le signataire), `key_revoked` (clé révoquée), `expired`
+     * (durée choisie à la signature dépassée) ou `valid`. Même règle que la vérification
+     * (SignatureVerifier::signatureStatus) ; nécessite `keyPair` et `file`.
+     */
+    public function status(): string
     {
-        return $query->where('is_valid', true)
-            ->where('validation_status', 'valid');
+        return match (true) {
+            $this->revoked_at !== null || $this->validation_status === 'revoked' => 'revoked',
+            (bool) $this->keyPair?->is_revoked => 'key_revoked',
+            (bool) $this->file?->is_expired => 'expired',
+            default => 'valid',
+        };
     }
 
+    // Scopes
     public function scopeBySigner($query, $userId)
     {
         return $query->where('signer_id', $userId);
@@ -97,36 +106,32 @@ class Signature extends Model
         return $query->where('file_id', $fileId);
     }
 
-    public function scopePendingValidation($query)
+    /**
+     * Compteurs par état, en une requête, sur toute la sélection (pas seulement la page
+     * affichée) : révoquées (par le signataire, ou dont la clé est révoquée), expirées,
+     * valides (le reste). Une signature est valide dès sa création : il n'y a pas d'étape
+     * de validation.
+     *
+     * @return array{total: int, valid: int, revoked: int, expired: int}
+     */
+    public static function statusCounts($query): array
     {
-        return $query->where('validation_status', 'pending');
-    }
+        // Sous-requêtes EXISTS plutôt que des jointures : la requête reçue peut filtrer sur des
+        // colonnes non qualifiées (`revoked_at`...) qu'une jointure rendrait ambiguës.
+        $keyRevoked = 'exists (select 1 from key_pairs where key_pairs.id = signatures.key_pair_id and key_pairs.is_revoked = 1)';
+        $fileExpired = 'exists (select 1 from files_signeds where files_signeds.id = signatures.file_id and files_signeds.expires_at < ?)';
 
-    // Méthodes
-    public function verify(): bool
-    {
-        // Logique de vérification de la signature
-        // À implémenter selon votre algorithme
-        return $this->is_valid;
-    }
+        $row = (clone $query)
+            ->reorder()
+            ->selectRaw('count(*) as total')
+            ->selectRaw("sum(case when signatures.revoked_at is not null or {$keyRevoked} then 1 else 0 end) as revoked")
+            ->selectRaw("sum(case when signatures.revoked_at is null and not {$keyRevoked} and {$fileExpired} then 1 else 0 end) as expired", [now()])
+            ->first();
 
-    public function markAsValid(?string $message = null): void
-    {
-        $this->update([
-            'is_valid' => true,
-            'validation_status' => 'valid',
-            'validation_message' => $message,
-            'validated_at' => now(),
-        ]);
-    }
+        $total = (int) ($row->total ?? 0);
+        $revoked = (int) ($row->revoked ?? 0);
+        $expired = (int) ($row->expired ?? 0);
 
-    public function markAsInvalid(string $message): void
-    {
-        $this->update([
-            'is_valid' => false,
-            'validation_status' => 'invalid',
-            'validation_message' => $message,
-            'validated_at' => now(),
-        ]);
+        return ['total' => $total, 'valid' => $total - $revoked - $expired, 'revoked' => $revoked, 'expired' => $expired];
     }
 }

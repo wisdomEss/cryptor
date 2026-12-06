@@ -135,10 +135,26 @@ class VerificationController extends Controller
         ]);
     }
 
-    public function create()
+    /**
+     * Page de vérification. Avec `?signature_id=` (bouton « Vérifier » d'une signature), la
+     * signature est recontrôlée tout de suite à partir du document conservé : pas besoin de
+     * renvoyer les fichiers. Simple lecture : rien n'est inscrit au journal.
+     */
+    public function create(Request $request)
     {
+        $signatureCheck = null;
+
+        if ($request->filled('signature_id')) {
+            $signature = Signature::find((int) $request->query('signature_id'));
+            abort_if($signature === null, 404);
+            $this->authorize('view', $signature); // 404 si ce n'est pas la sienne
+
+            $signatureCheck = $this->verifier->recheckReport($signature);
+        }
+
         return inertia('verifications/Create', [
             'recentSignatures' => $this->getRecentSignatures(),
+            'signatureCheck' => $signatureCheck,
         ]);
     }
 

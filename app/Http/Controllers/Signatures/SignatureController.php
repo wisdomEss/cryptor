@@ -38,14 +38,14 @@ class SignatureController extends Controller
         return $this->list(Signature::query());
     }
 
-    public function pending(Request $request)
-    {
-        return $this->list(Signature::where('validation_status', 'pending'), 'pending');
-    }
-
     public function revoked(Request $request)
     {
-        return $this->list(Signature::whereNotNull('revoked_at')->reorder()->latest('revoked_at'), 'revoked');
+        // Révoquées par le signataire, ou dont la clé a été révoquée (même règle que les compteurs).
+        return $this->list(
+            Signature::where(fn ($q) => $q->whereNotNull('signatures.revoked_at')
+                ->orWhereHas('keyPair', fn ($k) => $k->where('is_revoked', true))),
+            'revoked',
+        );
     }
 
     public function expired(Request $request)
@@ -59,12 +59,7 @@ class SignatureController extends Controller
         $query = $query->where('signer_id', auth()->id());
 
         // Compteurs d'en-tête : calculés en SQL sur la liste entière, pas sur la page affichée.
-        $stats = (clone $query)
-            ->selectRaw('count(*) as total')
-            ->selectRaw("sum(case when validation_status = 'valid' then 1 else 0 end) as valid")
-            ->selectRaw("sum(case when validation_status = 'pending' then 1 else 0 end) as pending")
-            ->reorder()
-            ->first();
+        $stats = Signature::statusCounts($query);
 
         $signatures = $query
             // Colonnes explicites : `signature_value` (le CMS, plusieurs Ko par ligne) n'a rien
@@ -72,12 +67,11 @@ class SignatureController extends Controller
             // (sans cela, chaque ligne traîne la clé privée chiffrée de son KeyPair).
             ->select([
                 'id', 'file_id', 'key_pair_id', 'signer_id', 'signature_format', 'algorithm_used',
-                'signing_reason', 'signing_location', 'is_valid', 'validation_status',
-                'validation_message', 'signed_at', 'validated_at', 'revoked_at',
+                'signing_reason', 'signing_location', 'validation_status', 'signed_at', 'revoked_at',
             ])
             ->with([
-                'file:id,original_file_name,file_size,mime_type,file_extension',
-                'keyPair:id,key_name,algorithm_used',
+                'file:id,original_file_name,file_size,mime_type,file_extension,expires_at',
+                'keyPair:id,key_name,algorithm_used,is_revoked',
                 'signer:id,name,email',
             ])
             // Un seul COUNT groupé au lieu d'une requête par ligne.
@@ -93,11 +87,7 @@ class SignatureController extends Controller
                 'per_page' => $signatures->perPage(),
                 'total' => $signatures->total(),
             ],
-            'stats' => [
-                'total' => (int) $stats->total,
-                'valid' => (int) $stats->valid,
-                'pending' => (int) $stats->pending,
-            ],
+            'stats' => $stats,
             'type' => $type,
         ], fn ($value) => $value !== null));
     }
@@ -119,12 +109,6 @@ class SignatureController extends Controller
         return Inertia::render('signatures/Show', [
             'signature' => SignatureDetailResource::make($signature)->resolve(),
         ]);
-    }
-
-    /** Non utilisé : la validation se fait directement depuis la page de détail. */
-    public function edit($id)
-    {
-        return redirect()->route('signatures.show', $id);
     }
 
     /**
@@ -200,18 +184,6 @@ class SignatureController extends Controller
 
     // ------------------------------------------------- cycle de vie
 
-    /** Valide une signature (le signataire confirme qu'elle est correcte). */
-    public function update(Request $request, $id)
-    {
-        $signature = $this->ownedSignature($id, 'update');
-
-        $request->validate(['validation_notes' => 'nullable|string|max:500']);
-
-        return $this->act('validate', $id, fn () => $this->signatures->validate(
-            $signature, $request->user(), $request->validation_notes, ClientContext::from($request)
-        ), redirect()->back(), __('Signature validated successfully.'));
-    }
-
     public function revoke(Request $request, $id)
     {
         $signature = $this->ownedSignature($id, 'update');
@@ -250,7 +222,6 @@ class SignatureController extends Controller
 
             // Une phrase complète par action : « Failed to :action » ne se traduit pas proprement.
             $failure = match ($action) {
-                'validate' => __('Failed to validate signature.'),
                 'revoke' => __('Failed to revoke signature.'),
                 default => __('Failed to delete signature.'),
             };

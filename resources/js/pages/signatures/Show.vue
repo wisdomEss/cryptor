@@ -9,7 +9,6 @@ import {
     FileText,
     AlertCircle,
     CheckCircle2,
-    XCircle,
     Clock,
     Download,
     Copy,
@@ -52,7 +51,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import {
     Table,
@@ -88,12 +86,11 @@ interface Signature {
     signing_location: string | null;
     contact_info: string | null;
     visual_signature_data: string | null;
-    is_valid: boolean;
-    validation_status: 'pending' | 'valid' | 'invalid' | 'revoked';
-    validation_message: string | null;
+    /** Statut calculé par le serveur (pas d'étape de validation manuelle). */
+    status: 'valid' | 'revoked' | 'key_revoked' | 'expired';
     signed_at: string;
-    validated_at: string | null;
     revoked_at: string | null;
+    revocation_reason: string | null;
     signing_ip: string;
     signing_device_info: string;
     nonce_value: string;
@@ -141,16 +138,10 @@ const props = defineProps<{
 const showFullSignature = ref(false);
 const activeTab = ref('details');
 const showRevokeDialog = ref(false);
-const showValidateDialog = ref(false);
 const isRevoking = ref(false);
-const isValidating = ref(false);
 
 const revokeForm = useForm({
     revocation_reason: '',
-});
-
-const validateForm = useForm({
-    validation_notes: '',
 });
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -188,27 +179,11 @@ const handleRevoke = () => {
             showRevokeDialog.value = false;
             revokeForm.reset();
             isRevoking.value = false;
-            // Recharger la page pour voir les changements
-            window.location.reload();
+            // Inertia recharge déjà les données de la page (redirection) : pas de rechargement
+            // complet, qui ferait aussi disparaître le message de confirmation.
         },
         onError: () => {
             isRevoking.value = false;
-        },
-    });
-};
-
-const handleValidate = () => {
-    isValidating.value = true;
-    validateForm.put(signatureRoutes.update.url(props.signature.id), {
-        onSuccess: () => {
-            showValidateDialog.value = false;
-            validateForm.reset();
-            isValidating.value = false;
-            // Recharger la page pour voir les changements
-            window.location.reload();
-        },
-        onError: () => {
-            isValidating.value = false;
         },
     });
 };
@@ -227,37 +202,30 @@ const formatDate = (date: string | null) => {
 };
 
 const getStatusConfig = (signature: Signature) => {
-    if (signature.revoked_at) {
-        return {
-            color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-            icon: Ban,
-            label: t('Revoked'),
-        };
-    }
-    switch (signature.validation_status) {
-        case 'valid':
+    switch (signature.status) {
+        case 'revoked':
+            return {
+                color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+                icon: Ban,
+                label: t('Revoked'),
+            };
+        case 'key_revoked':
+            return {
+                color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+                icon: Ban,
+                label: t('Key revoked'),
+            };
+        case 'expired':
+            return {
+                color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+                icon: Clock,
+                label: t('Expired'),
+            };
+        default:
             return {
                 color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
                 icon: CheckCircle2,
                 label: t('Valid'),
-            };
-        case 'invalid':
-            return {
-                color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-                icon: XCircle,
-                label: t('Invalid'),
-            };
-        case 'pending':
-            return {
-                color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
-                icon: Clock,
-                label: t('Pending Validation'),
-            };
-        default:
-            return {
-                color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-                icon: AlertCircle,
-                label: t('Unknown'),
             };
     }
 };
@@ -315,29 +283,8 @@ const formatIcon = computed(() =>
     getFormatIcon(props.signature.signature_format),
 );
 
-// Calculer le niveau de confiance basé sur les vérifications
-const trustLevel = computed(() => {
-    if (props.signature.revoked_at) return 0;
-    if (props.signature.validation_status === 'invalid') return 25;
-    if (props.signature.validation_status === 'pending') return 50;
-    if (props.signature.verification_count === 0) return 75;
-    return 100;
-});
-
-// Vérifier si l'utilisateur peut valider/révoquer
-const canValidate = computed(() => {
-    return (
-        props.signature.validation_status === 'pending' &&
-        !props.signature.revoked_at
-    );
-});
-
-const canRevoke = computed(() => {
-    return (
-        !props.signature.revoked_at &&
-        props.signature.validation_status !== 'revoked'
-    );
-});
+// Une signature révoquée l'est définitivement.
+const canRevoke = computed(() => props.signature.status !== 'revoked');
 </script>
 
 <template>
@@ -371,15 +318,6 @@ const canRevoke = computed(() => {
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <!-- Boutons d'action selon le statut -->
-                    <Button
-                        v-if="canValidate"
-                        variant="default"
-                        @click="showValidateDialog = true"
-                    >
-                        <CheckCircle2 class="mr-2 h-4 w-4" />
-                        {{ $t('Validate') }}
-                    </Button>
-
                     <Button
                         v-if="canRevoke"
                         variant="destructive"
@@ -416,21 +354,6 @@ const canRevoke = computed(() => {
                 </div>
             </div>
 
-            <!-- Trust Level Indicator -->
-            <Card>
-                <CardContent class="pt-6">
-                    <div class="space-y-2">
-                        <div class="flex justify-between text-sm">
-                            <span class="text-muted-foreground">{{
-                                $t('Trust Level')
-                            }}</span>
-                            <span class="font-medium">{{ trustLevel }}%</span>
-                        </div>
-                        <Progress :model-value="trustLevel" class="h-2" />
-                    </div>
-                </CardContent>
-            </Card>
-
             <!-- Alert pour signature révoquée -->
             <Alert v-if="signature.revoked_at" variant="destructive">
                 <Ban class="h-4 w-4" />
@@ -442,8 +365,7 @@ const canRevoke = computed(() => {
                         })
                     }}
                     {{
-                        signature.validation_message ||
-                        $t('No reason provided.')
+                        signature.revocation_reason || $t('No reason provided.')
                     }}
                 </AlertDescription>
             </Alert>
@@ -471,20 +393,17 @@ const canRevoke = computed(() => {
 
                 <!-- Details Tab (contenu inchangé) -->
                 <TabsContent value="details" class="space-y-6">
-                    <!-- Warning Alert for invalid -->
                     <Alert
-                        v-if="
-                            signature.validation_status === 'invalid' &&
-                            !signature.revoked_at
-                        "
+                        v-if="signature.status === 'key_revoked'"
                         variant="destructive"
                     >
                         <AlertCircle class="h-4 w-4" />
-                        <AlertTitle>{{ $t('Invalid Signature') }}</AlertTitle>
+                        <AlertTitle>{{ $t('Key revoked') }}</AlertTitle>
                         <AlertDescription>
                             {{
-                                signature.validation_message ||
-                                $t('This signature is invalid.')
+                                $t(
+                                    'The key used for this signature has been revoked: the signature is no longer accepted.',
+                                )
                             }}
                         </AlertDescription>
                     </Alert>
@@ -551,25 +470,6 @@ const canRevoke = computed(() => {
                                             />
                                             <span>{{
                                                 formatDate(signature.signed_at)
-                                            }}</span>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div
-                                            class="text-sm text-muted-foreground"
-                                        >
-                                            {{ $t('Validated At') }}
-                                        </div>
-                                        <div
-                                            class="mt-1 flex items-center gap-1"
-                                        >
-                                            <CheckCircle2
-                                                class="h-4 w-4 text-muted-foreground"
-                                            />
-                                            <span>{{
-                                                formatDate(
-                                                    signature.validated_at,
-                                                ) || $t('Pending')
                                             }}</span>
                                         </div>
                                     </div>
@@ -1085,84 +985,6 @@ const canRevoke = computed(() => {
                     </Card>
                 </TabsContent>
             </Tabs>
-
-            <!-- Dialog de validation -->
-            <Dialog
-                :open="showValidateDialog"
-                @update:open="showValidateDialog = false"
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle class="flex items-center gap-2">
-                            <CheckCircle2 class="h-5 w-5 text-green-600" />
-                            {{ $t('Validate Signature') }}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {{
-                                $t(
-                                    'Mark this signature as valid. This action confirms the authenticity of the signature.',
-                                )
-                            }}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form @submit.prevent="handleValidate">
-                        <div class="space-y-4 py-4">
-                            <div class="space-y-2">
-                                <Label for="validation_notes">{{
-                                    $t('Validation Notes (optional)')
-                                }}</Label>
-                                <Textarea
-                                    id="validation_notes"
-                                    v-model="validateForm.validation_notes"
-                                    :placeholder="
-                                        $t(
-                                            'Add any notes about this validation...',
-                                        )
-                                    "
-                                    rows="3"
-                                />
-                            </div>
-
-                            <Alert>
-                                <Info class="h-4 w-4" />
-                                <AlertTitle>{{
-                                    $t('Confirmation')
-                                }}</AlertTitle>
-                                <AlertDescription>
-                                    {{
-                                        $t(
-                                            'Are you sure you want to mark this signature as valid? This action can be reversed later if needed.',
-                                        )
-                                    }}
-                                </AlertDescription>
-                            </Alert>
-                        </div>
-
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                @click="showValidateDialog = false"
-                            >
-                                {{ $t('Cancel') }}
-                            </Button>
-                            <Button type="submit" :disabled="isValidating">
-                                <Loader2
-                                    v-if="isValidating"
-                                    class="mr-2 h-4 w-4 animate-spin"
-                                />
-                                <CheckCircle2 v-else class="mr-2 h-4 w-4" />
-                                {{
-                                    isValidating
-                                        ? $t('Validating...')
-                                        : $t('Confirm Validation')
-                                }}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
 
             <!-- Dialog de révocation -->
             <Dialog

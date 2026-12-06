@@ -63,15 +63,11 @@ interface Signature {
     signing_location: string | null;
     contact_info: string | null;
     visual_signature_data: string | null;
-    is_valid: boolean;
-    validation_status: 'pending' | 'valid' | 'invalid' | 'expired' | 'revoked';
-    validation_message: string | null;
     nonce_value: string | null;
     timestamp_token: string | null;
     signing_ip: string | null;
     signing_device_info: string | null;
     signed_at: string;
-    validated_at: string | null;
     revoked_at: string | null;
     revocation_reason: string | null;
     created_at: string;
@@ -254,15 +250,11 @@ const safeSignature = computed(() => {
             signing_location: null,
             contact_info: null,
             visual_signature_data: null,
-            is_valid: false,
-            validation_status: 'pending' as const,
-            validation_message: null,
             nonce_value: null,
             timestamp_token: null,
             signing_ip: null,
             signing_device_info: null,
             signed_at: '',
-            validated_at: null,
             revoked_at: null,
             revocation_reason: null,
             created_at: '',

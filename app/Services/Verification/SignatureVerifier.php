@@ -8,6 +8,7 @@ use App\Models\SignatureVerification;
 use App\Services\Crypto\CertificateAuthority;
 use App\Services\Crypto\CmsService;
 use App\Services\Crypto\TimestampAuthority;
+use App\Services\Keys\KeyFingerprint;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -39,6 +40,7 @@ class SignatureVerifier
         'expired' => 'This signature has expired: it is no longer valid.',
         'deleted' => 'This signature has been deleted by its signer: it can no longer be confirmed by this platform.',
         'failed' => 'Verification failed.',
+        'document_not_stored' => 'The signature is valid, but this platform no longer stores the document: its integrity cannot be checked here. To check it, verify the document itself (with its signature file).',
         'unknown_document' => 'This document is not recognised: it was not signed on this platform, or it has been modified since it was signed. To verify an external signature, attach its signature file (.p7s).',
         'invalid_format' => 'Invalid signature format.',
         'no_public_key' => 'No public key found in the signature.',
@@ -508,7 +510,7 @@ class SignatureVerifier
      * empreinte du document et signature cryptographique, recalculées à l'instant.
      *
      * Sert la vérification publique par token, qui ne doit pas se contenter du drapeau
-     * `is_valid` enregistré en base (il est posé à la main par le signataire).
+     * `is_valid` enregistré en base (posé à la création, il ne prouve rien sur le document).
      *
      * @return array{signature_valid: bool, document_integrity: bool, recomputed: bool, status: string}
      */
@@ -524,6 +526,59 @@ class SignatureVerifier
         }
 
         return $result + ['status' => $status];
+    }
+
+    /**
+     * Rapport complet du recontrôle d'une signature enregistrée, prêt à afficher : sert la
+     * vérification publique par token et le bouton « Vérifier » d'une signature (compte connecté).
+     *
+     * @return array{success: bool, message: string, details: array<string, mixed>}
+     */
+    public function recheckReport(Signature $signature): array
+    {
+        $signature->loadMissing(['file', 'signer', 'keyPair']);
+        $recheck = $this->recheck($signature);
+        $key = $signature->keyPair;
+
+        $details = [
+            'signature_valid' => $recheck['signature_valid'],
+            'signature_status' => $recheck['status'],
+            'document_integrity' => $recheck['document_integrity'],
+            // Faux si le document n'est plus conservé : l'intégrité n'a pas pu être mesurée
+            // (ce n'est pas un document modifié).
+            'document_checked' => $recheck['recomputed'],
+            // Recalculé à chaque appel : une clé révoquée depuis apparaît comme telle.
+            'certificate_trust' => $this->certificateTrust($key?->certificate_data),
+            'timestamp' => $this->timestampStatus($signature),
+            'signer' => $signature->signer->name ?? __('Unknown'),
+            'signed_at' => $signature->signed_at?->toIso8601String(),
+            'algorithm' => $signature->algorithm_used,
+            'fingerprint' => KeyFingerprint::short($key->public_key ?? ''),
+            'file_name' => $signature->file->original_file_name ?? __('Unknown document'),
+        ];
+
+        if (! $recheck['recomputed']) {
+            $details['warning'] = __('The document is no longer stored: its integrity could not be recomputed.');
+        }
+
+        if ($key && $key->certificate_data) {
+            $details['certificate_info'] = [
+                'issuer' => $key->certificate_issuer ?? __('Unknown'),
+                'valid_from' => $key->valid_from?->toIso8601String(),
+                'valid_to' => $key->valid_to?->toIso8601String(),
+            ];
+        }
+
+        $success = $recheck['signature_valid'] && $recheck['document_integrity'];
+        $message = ! $recheck['recomputed'] && $recheck['status'] === 'valid'
+            ? $this->text('document_not_stored') // et non « document modifié »
+            : $this->message($success, $recheck['document_integrity'], $recheck['signature_valid'], $recheck['status']);
+
+        return [
+            'success' => $success,
+            'message' => $message,
+            'details' => $details,
+        ];
     }
 
     /** @return array{signature_valid: bool, document_integrity: bool, recomputed: bool} */

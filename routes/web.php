@@ -122,26 +122,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     */
 
     // Idem : ces routes littérales doivent précéder Route::resource.
-    Route::get('/signatures/pending', [SignatureController::class, 'pending'])
-        ->name('signatures.pending');
-
     Route::get('/signatures/revoked', [SignatureController::class, 'revoked'])
         ->name('signatures.revoked');
 
     Route::get('/signatures/expired', [SignatureController::class, 'expired'])
         ->name('signatures.expired');
 
-    Route::resource('signatures', SignatureController::class);
+    Route::resource('signatures', SignatureController::class)->except(['edit', 'update']);
 
     Route::post('/signatures/{signature}/revoke', [SignatureController::class, 'revoke'])
         ->name('signatures.revoke');
 
-    // La validation réutilise la même logique que la mise à jour (update).
     Route::get('/signatures/{signature}/download', [SignatureController::class, 'download'])
         ->name('signatures.download');
-
-    Route::patch('/signatures/{signature}/validate', [SignatureController::class, 'update'])
-        ->name('signatures.validate');
 
     /*
     |--------------------------------------------------------------------------
