@@ -739,5 +739,9 @@
     "This key is already registered to another account.": "Cette clé est déjà enregistrée sur un autre compte.",
     "The key that made this signature has been revoked: it cannot be validated.": "La clé qui a produit cette signature a été révoquée : elle ne peut pas être validée.",
     "This signature has expired: it cannot be validated.": "Cette signature a expiré : elle ne peut pas être validée.",
-    "All your keys will be revoked: documents you have signed will no longer be confirmed as valid, and your key backups can no longer be imported. Your documents are deleted.": "Toutes vos clés seront révoquées : les documents que vous avez signés ne seront plus confirmés comme valides et vos sauvegardes de clés ne pourront plus être importées. Vos documents sont supprimés."
+    "All your keys will be revoked: documents you have signed will no longer be confirmed as valid, and your key backups can no longer be imported. Your documents are deleted.": "Toutes vos clés seront révoquées : les documents que vous avez signés ne seront plus confirmés comme valides et vos sauvegardes de clés ne pourront plus être importées. Vos documents sont supprimés.",
+    "Too many attempts. Please try again in :seconds seconds.": "Trop de tentatives. Réessayez dans :seconds secondes.",
+    "The signature matches the document, but its signer cannot be confirmed: the certificate was not issued by this platform's authority. The name it shows may be false.": "La signature correspond au document, mais son signataire ne peut pas être confirmé : le certificat n'a pas été émis par l'autorité de cette plateforme. Le nom qu'il affiche peut être faux.",
+    ":name (unconfirmed)": ":name (non confirmé)",
+    "Unconfirmed signer": "Signataire non confirmé"
 }

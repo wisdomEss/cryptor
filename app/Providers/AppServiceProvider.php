@@ -30,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
         // URLs générées (assets Vite, liens, redirections) seraient en http:// et bloquées par le navigateur.
         if (config('cryptor.force_https')) {
             URL::forceScheme('https');
+
+            // Site servi en HTTPS : cookie de session `Secure` par défaut, même si
+            // SESSION_SECURE_COOKIE a été oublié dans le .env (il n'est jamais envoyé en clair).
+            if (config('session.secure') === null) {
+                config(['session.secure' => true]);
+            }
         }
     }
 

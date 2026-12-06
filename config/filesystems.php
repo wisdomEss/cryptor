@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Pas de route publique (/storage/{path}) : ce disque contient les documents et la clé de l'AC.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

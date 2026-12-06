@@ -6,6 +6,7 @@ use App\Models\KeyPair;
 use App\Models\Signature;
 use App\Models\SignatureVerification;
 use App\Models\User;
+use App\Services\Crypto\CertificateAuthority;
 use App\Services\Crypto\CmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -100,12 +101,57 @@ class PublicVerificationTest extends TestCase
             'file_hash' => hash('sha256', 'document externe'),
         ]));
 
+        // Mathématiquement correcte, mais la clé publique vient du fichier lui-même : personne
+        // ne répond du signataire. Elle n'est donc pas déclarée valide.
         $this->postJson(route('api.public.verify'), [
             'file' => UploadedFile::fake()->createWithContent('doc.txt', 'document externe'),
             'signature_file' => $signatureFile,
         ])->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('details.document_integrity', true);
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('details.signature_valid', true)
+            ->assertJsonPath('details.document_integrity', true)
+            ->assertJsonPath('details.signature_status', 'untrusted');
+    }
+
+    public function test_a_forged_external_signature_cannot_claim_a_signer(): void
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+        $content = 'Ordre de virement';
+        $message = "The signature matches the document, but its signer cannot be confirmed: the certificate was not issued by this platform's authority. The name it shows may be false.";
+
+        // Format JSON : clé publique et nom fournis par le fraudeur.
+        openssl_sign($content, $raw, $key, OPENSSL_ALGO_SHA256);
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('ordre.txt', $content),
+            'signature_file' => UploadedFile::fake()->createWithContent('sig.json', json_encode([
+                'signature' => base64_encode($raw),
+                'public_key' => openssl_pkey_get_details($key)['key'],
+                'signer' => 'Directeur général',
+                'timestamp' => '2026-01-01T00:00:00Z',
+            ])),
+        ])->assertJsonPath('success', false)
+            ->assertJsonPath('message', $message)
+            ->assertJsonPath('details.signer', 'Directeur général (unconfirmed)')
+            ->assertJsonPath('details.signed_at', null);
+
+        // CMS avec un certificat auto-signé au nom de quelqu'un d'autre.
+        $certificate = openssl_csr_sign(openssl_csr_new(['commonName' => 'Directeur général'], $key), null, $key, 365);
+        openssl_x509_export($certificate, $certificatePem);
+        $in = tempnam(sys_get_temp_dir(), 'doc');
+        $out = tempnam(sys_get_temp_dir(), 'p7s');
+        file_put_contents($in, $content);
+        openssl_cms_sign($in, $out, $certificatePem, $key, [], OPENSSL_CMS_DETACHED | OPENSSL_CMS_BINARY, OPENSSL_ENCODING_PEM);
+
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('ordre.txt', $content),
+            'signature_file' => UploadedFile::fake()->createWithContent('sig.p7s', (string) file_get_contents($out)),
+        ])->assertJsonPath('success', false)
+            ->assertJsonPath('details.certificate_trust', 'self_signed')
+            ->assertJsonPath('details.signature_status', 'untrusted')
+            ->assertJsonPath('details.signer', 'Directeur général (unconfirmed)');
+
+        @unlink($in);
+        @unlink($out);
     }
 
     public function test_external_signature_fails_when_document_differs(): void
@@ -140,8 +186,8 @@ class PublicVerificationTest extends TestCase
             ])),
         ])->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('verificationResult.success', true)
-                ->where('verificationResult.message', 'The external signature is valid.'));
+                ->where('verificationResult.success', false)
+                ->where('verificationResult.details.signature_status', 'untrusted'));
 
         $this->assertDatabaseHas('signatures_verifications', [
             'verification_type' => 'external',
@@ -163,7 +209,10 @@ class PublicVerificationTest extends TestCase
 
     public function test_external_cms_signature_is_verified_with_its_embedded_certificate(): void
     {
+        // Certificat émis par l'AC de la plateforme : le signataire est confirmé.
         $key = KeyPair::factory()->create();
+        $authority = app(CertificateAuthority::class);
+        $key->certificate_data = $authority->issue($key->private_key, $authority->subjectFor('Test Signer'), 30)['certificate'];
 
         foreach ([true, false] as $der) {
             $this->postJson(route('api.public.verify'), [
@@ -171,8 +220,23 @@ class PublicVerificationTest extends TestCase
                 'signature_file' => UploadedFile::fake()->createWithContent('doc.p7s', $this->externalCms($key, 'document CMS', $der)),
             ])->assertOk()
                 ->assertJsonPath('success', true)
+                ->assertJsonPath('details.certificate_trust', 'trusted')
                 ->assertJsonPath('details.signer', 'Test Signer');
         }
+    }
+
+    public function test_external_cms_signature_with_a_self_signed_certificate_is_not_confirmed(): void
+    {
+        $key = KeyPair::factory()->create();
+
+        $this->postJson(route('api.public.verify'), [
+            'file' => UploadedFile::fake()->createWithContent('doc.txt', 'document CMS'),
+            'signature_file' => UploadedFile::fake()->createWithContent('doc.p7s', $this->externalCms($key, 'document CMS')),
+        ])->assertOk()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('details.signature_valid', true)
+            ->assertJsonPath('details.signature_status', 'untrusted')
+            ->assertJsonPath('details.signer', 'Test Signer (unconfirmed)');
     }
 
     public function test_external_cms_signature_fails_when_the_document_was_modified(): void
@@ -185,7 +249,7 @@ class PublicVerificationTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('success', false)
             ->assertJsonPath('details.signature_valid', false)
-            ->assertJsonPath('details.signer', 'Test Signer');
+            ->assertJsonPath('details.signer', 'Test Signer (unconfirmed)');
     }
 
     /** Chemin de production complet : clé générée par l'application, signature, vérification publique. */

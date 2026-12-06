@@ -185,4 +185,56 @@ class SecurityHardeningTest extends TestCase
 
         return [$user, Signature::firstOrFail()];
     }
+
+    public function test_sensitive_forms_are_rate_limited(): void
+    {
+        // Demande de réinitialisation : sans limite, n'importe qui pouvait faire envoyer des
+        // e-mails en boucle (et créer des comptes à la chaîne).
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/forgot-password', ['email' => "personne{$i}@example.com"])->assertStatus(302);
+        }
+        $this->post('/forgot-password', ['email' => 'encore@example.com'])->assertStatus(429);
+
+        // Essais de mot de passe par la suppression du compte.
+        $user = User::factory()->create();
+        for ($i = 0; $i < 6; $i++) {
+            $this->actingAs($user)->delete('/settings/profile', ['password' => 'mauvais'])->assertStatus(302);
+        }
+        $this->actingAs($user)->delete('/settings/profile', ['password' => 'password'])->assertStatus(429);
+        $this->assertNotSoftDeleted($user);
+    }
+
+    public function test_private_storage_is_never_served_over_http(): void
+    {
+        $this->get('/storage/pki/ca.key')->assertNotFound();
+        $this->put('/storage/signatures/x.txt')->assertStatus(404);
+    }
+
+    public function test_another_verifier_does_not_see_the_signer_private_details(): void
+    {
+        Storage::fake('local');
+        $signer = User::factory()->create();
+        $this->actingAs($signer)->post(route('keys.store'), ['key_name' => 'k', 'algorithm' => 'ecdsa']);
+        $this->actingAs($signer)->post(route('signatures.store'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat Q'),
+            'key_pair_id' => KeyPair::where('user_id', $signer->id)->value('id'),
+            'signature_format' => 'cms',
+            'expires_in_days' => 0,
+        ]);
+        Signature::query()->update(['signing_ip' => '203.0.113.7', 'revocation_reason' => 'motif privé']);
+
+        $other = User::factory()->create();
+        $id = $this->actingAs($other)->post(route('verifications.store'), [
+            'file' => UploadedFile::fake()->createWithContent('contrat.txt', 'contrat Q'),
+        ])->viewData('page')['props']['verificationResult']['id'];
+
+        $this->actingAs($other)->get(route('verifications.show', $id))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('verification.signature.signing_ip', null)
+                ->where('verification.signature.signing_device_info', null)
+                ->where('verification.signature.revocation_reason', null));
+
+        $this->actingAs($signer)->get(route('verifications.show', $id))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('verification.signature.signing_ip', '203.0.113.7'));
+    }
 }

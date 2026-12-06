@@ -6,6 +6,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleSensitiveForms;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // répondait « 502 Bad Gateway » et les cookies de session n'arrivaient jamais (d'où des erreurs 419).
         // SetLocale avant HandleInertiaRequests : la langue doit être fixée avant le partage des props.
         $middleware->web(append: [
+            ThrottleSensitiveForms::class,
             HandleAppearance::class,
             SetLocale::class,
             HandleInertiaRequests::class,

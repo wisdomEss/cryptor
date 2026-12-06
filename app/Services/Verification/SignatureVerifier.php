@@ -44,6 +44,7 @@ class SignatureVerifier
         'no_public_key' => 'No public key found in the signature.',
         'external_valid' => 'The external signature is valid.',
         'external_invalid' => 'The external signature is invalid.',
+        'external_untrusted' => 'The signature matches the document, but its signer cannot be confirmed: the certificate was not issued by this platform\'s authority. The name it shows may be false.',
     ];
 
     public function text(string $key): string
@@ -369,14 +370,32 @@ class SignatureVerifier
 
         // Certificat révoqué par l'autorité : la clé a été révoquée (peut-être compromise),
         // la signature ne vaut plus rien même si elle est mathématiquement correcte.
-        $status = $certificateTrust === 'revoked' ? 'key_revoked' : 'valid';
-        if ($status !== 'valid') {
+        // Certificat non émis par l'AC (auto-signé, autre autorité, clé publique fournie dans
+        // le fichier) : la signature peut être mathématiquement correcte, mais n'importe qui
+        // peut en fabriquer une au nom de n'importe qui. Avant, elle était déclarée « valide »
+        // avec le nom choisi par son auteur.
+        $confirmed = in_array($certificateTrust, [CertificateAuthority::TRUSTED, CertificateAuthority::EXPIRED], true);
+        $status = match (true) {
+            $certificateTrust === CertificateAuthority::REVOKED => 'key_revoked',
+            ! $confirmed => 'untrusted',
+            default => 'valid',
+        };
+
+        if ($status === 'key_revoked') {
             $signatureValid = false;
+        }
+
+        // Ce que le fichier affirme (nom, date) n'est repris que si l'AC en répond.
+        if (! $confirmed) {
+            $data['signer'] = isset($data['signer'])
+                ? __(':name (unconfirmed)', ['name' => mb_substr((string) $data['signer'], 0, 200)])
+                : null;
+            $data['timestamp'] = null;
         }
 
         $fileHash = hash_file('sha256', $file->getRealPath());
         $documentIntegrity = isset($data['file_hash']) ? hash_equals((string) $data['file_hash'], $fileHash) : true;
-        $success = $signatureValid && $documentIntegrity;
+        $success = $signatureValid && $documentIntegrity && $status === 'valid';
 
         $verification = $this->record([
             'signature_id' => null,
@@ -410,6 +429,17 @@ class SignatureVerifier
             'public_key' => $publicKey,
             'certificate_trust' => $certificateTrust,
         ];
+    }
+
+    /** Message d'une vérification externe (résultat de verifyExternal). */
+    public function externalMessage(array $result): string
+    {
+        return $this->text(match (true) {
+            $result['signature_status'] === 'key_revoked' => 'key_revoked',
+            $result['success'] => 'external_valid',
+            $result['signature_status'] === 'untrusted' && $result['signature_valid'] && $result['document_integrity'] => 'external_untrusted',
+            default => 'external_invalid',
+        });
     }
 
     /**
