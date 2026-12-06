@@ -369,26 +369,49 @@ class LifecycleRulesTest extends TestCase
             ->assertJsonPath('details.signature_status', 'key_revoked');
     }
 
-    public function test_deleting_an_account_keeps_its_revoked_certificates_published_and_removes_its_files(): void
+    public function test_deleting_an_account_revokes_its_keys_and_removes_its_files(): void
     {
-        $this->newKey('par défaut');
-        $key = $this->newKey('révoquée');
+        $default = $this->newKey('par défaut');
+        $default->update(['is_default' => true]);
+        $key = $this->newKey('autre');
         $signature = $this->sign($key, 'contrat N');
+        $p7s = $this->p7s($signature);
+        $p12 = $this->backup($default);
         $files = [$signature->file->getRawOriginal('file_path'), $signature->signature_file_path];
-        $serial = app(CertificateAuthority::class)->serialOf($key->certificate_data);
-        $this->actingAs($this->user)->post(route('keys.revoke', $key), ['reason' => 'perdue']);
+        $authority = app(CertificateAuthority::class);
 
         $this->actingAs($this->user)->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect('/');
         $this->assertFalse(User::whereKey($this->user->id)->exists());
 
-        // Avant : les clés effacées en cascade emportaient leurs révocations avec elles.
-        CertificateAuthority::forgetRevocationCache();
-        $this->assertArrayHasKey($serial, app(CertificateAuthority::class)->revokedSerials());
+        // Toutes les clés sont révoquées, y compris la clé par défaut, et publiées comme telles.
+        foreach ([$default, $key] as $k) {
+            $this->assertTrue($k->fresh()->is_revoked);
+            $this->assertArrayHasKey($authority->serialOf($k->certificate_data), $authority->revokedSerials());
+        }
 
-        // Avant : les documents et leurs .p7s restaient sur le disque.
+        // Ses signatures ne sont plus confirmées, par le document ou par le .p7s.
+        $this->verifyPublicly('contrat N', $p7s)->assertJsonPath('details.signature_status', 'key_revoked');
+
+        // Sa sauvegarde ne permet pas de signer à sa place ailleurs.
+        $this->import(User::factory()->create(), $p12)
+            ->assertSessionHasErrors(['file' => 'This key has been revoked: it can no longer be imported.']);
+
+        // Ses fichiers ne restent pas sur le disque.
         foreach ($files as $path) {
             Storage::disk('local')->assertMissing($path);
         }
+    }
+
+    public function test_revocations_survive_the_permanent_removal_of_an_account(): void
+    {
+        $key = $this->newKey();
+        $serial = app(CertificateAuthority::class)->serialOf($key->certificate_data);
+
+        $this->user->forceDelete(); // clés effacées en cascade par la base
+
+        $this->assertFalse(KeyPair::whereKey($key->id)->exists());
+        CertificateAuthority::forgetRevocationCache();
+        $this->assertArrayHasKey($serial, app(CertificateAuthority::class)->revokedSerials());
     }
 
     public function test_an_expired_signature_or_one_from_a_revoked_key_cannot_be_validated(): void

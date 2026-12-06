@@ -58,9 +58,8 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        // La base efface en cascade clés, documents et signatures, mais pas les fichiers :
-        // les documents déposés et leurs .p7s restaient sur le disque après la suppression
-        // du compte. (Les certificats révoqués restent publiés : ils ont leur propre table.)
+        // Le compte est supprimé logiquement et ses clés sont révoquées (User::booted), mais
+        // les documents déposés et leurs .p7s restaient sur le disque : on les efface.
         $directory = 'signatures/'.$user->id;
         $user->delete();
         Storage::disk('local')->deleteDirectory($directory);

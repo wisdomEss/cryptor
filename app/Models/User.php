@@ -53,6 +53,27 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'two_factor_confirmed_at' => 'datetime',
     ];
 
+    /**
+     * Supprimer un compte révoque toutes ses clés : personne ne peut plus répondre de ses
+     * signatures, et une clé révoquée ne peut plus être réimportée ailleurs (sa sauvegarde
+     * .p12 ne permet donc pas de signer au nom de la personne partie). Les révocations sont
+     * publiées dans la liste de l'AC (KeyPair::booted), qui survit au compte.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user) {
+            $user->keyPairs()->where('is_revoked', false)->each(function (KeyPair $key) {
+                $key->update([
+                    'is_revoked' => true,
+                    'is_active' => false,
+                    'is_default' => false,
+                    'revoked_at' => now(),
+                    'revocation_reason' => 'Account deleted',
+                ]);
+            });
+        });
+    }
+
     // Relations
     public function keyPairs()
     {

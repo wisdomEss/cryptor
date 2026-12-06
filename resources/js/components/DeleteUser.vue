@@ -40,6 +40,13 @@ const passwordInput = useTemplateRef('passwordInput');
                         )
                     }}
                 </p>
+                <p class="text-sm">
+                    {{
+                        $t(
+                            'All your keys will be revoked: documents you have signed will no longer be confirmed as valid, and your key backups can no longer be imported. Your documents are deleted.',
+                        )
+                    }}
+                </p>
             </div>
             <Dialog>
                 <DialogTrigger as-child>

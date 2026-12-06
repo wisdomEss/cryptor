@@ -738,5 +738,6 @@
     "This key has been revoked: it can no longer be imported.": "Cette clé a été révoquée : elle ne peut plus être importée.",
     "This key is already registered to another account.": "Cette clé est déjà enregistrée sur un autre compte.",
     "The key that made this signature has been revoked: it cannot be validated.": "La clé qui a produit cette signature a été révoquée : elle ne peut pas être validée.",
-    "This signature has expired: it cannot be validated.": "Cette signature a expiré : elle ne peut pas être validée."
+    "This signature has expired: it cannot be validated.": "Cette signature a expiré : elle ne peut pas être validée.",
+    "All your keys will be revoked: documents you have signed will no longer be confirmed as valid, and your key backups can no longer be imported. Your documents are deleted.": "Toutes vos clés seront révoquées : les documents que vous avez signés ne seront plus confirmés comme valides et vos sauvegardes de clés ne pourront plus être importées. Vos documents sont supprimés."
 }
